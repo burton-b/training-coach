@@ -41,20 +41,51 @@ const bike = {
 const climb = { id: 'climb', name: 'Climbing', club: true, fields: [['minutes', 'Minutes'], ['grade', 'Hardest grade (V)']], guide: () => 'Stop while your fingers still feel strong.' };
 
 export const PLAN = {
-  mon: { name: 'Anterior A', color: 'red', plate: 88, doneBy: '16:00', extras: [gi], blocks: [
+  mon: { after: 'push', name: 'Anterior A', color: 'red', plate: 88, doneBy: '16:00', extras: [gi], blocks: [
     { name: 'Lifting', items: [incline(), big('dip', 'Weighted dip', 'Chest', 3, 5, 8, { bw: true, load: ['shoulder', 'elbow'], cue: 'Lean forward, elbows slightly out, go to a depth your shoulders like.', alts: ['Decline machine press'] }), squat(), legExt(), lateral(), overhead(), crossbody(), adductor(), crunch()] }] },
-  tue: { name: 'Hangs, one-arm and Posterior A', color: 'blue', plate: 80, blocks: [
+  tue: { after: 'pull', name: 'Hangs, one-arm and Posterior A', color: 'blue', plate: 80, blocks: [
     { name: 'Fingers', pausedNote: 'Skip these if your fingers are stiff.', note: 'Skip these if your fingers are stiff from Monday\u2019s gi grips.', items: [hangs()] },
     { name: 'One-arm pull-up', items: [oneArm()] },
     { name: 'Lifting', items: [big('pull-up', 'Weighted pull-up', 'Lats', 2, 3, 5, { bw: true, load: ['grip', 'elbow'], cue: 'Dead hang to chin over the bar. No swing.' }), row(), hinge(), legCurl(), rear(), lift('incline-curl', 'Incline curl', 'Biceps', 2, 8, 12, { step: 2.5, load: ['elbow'], cue: 'Lie back on an incline bench so your arms hang behind your body. Keep the elbows there.', alts: ['Cable curl, arm behind you'] }), calf()] }] },
-  wed: { name: 'Bike and gi class', pausedName: 'Bike', color: 'green', plate: 58, extras: [bike, gi], note: 'No lifting today.' },
-  thu: { name: 'One-arm and Posterior B', color: 'blue', plate: 80, blocks: [
+  wed: { after: 'legs', name: 'Bike and gi class', pausedName: 'Bike', color: 'green', plate: 58, extras: [bike, gi], note: 'No lifting today.' },
+  thu: { after: 'pull', name: 'One-arm and Posterior B', color: 'blue', plate: 80, blocks: [
     { name: 'One-arm pull-up', items: [oneArm()] },
     { name: 'Lifting', items: [narrowRow(), flap(), hinge(), legCurl(), rear(), lift('preacher-curl', 'Preacher hammer curl', 'Biceps', 2, 8, 12, { part: 'Brachialis and brachioradialis', step: 2.5, load: ['elbow', 'grip'], cue: 'Upper arm on the pad, thumbs up. Palm down hits the forearm side harder but is rougher on elbows after hangs or gi.', alts: ['Reverse curl', 'Hammer curl'] }), calf()] }] },
-  fri: { name: 'Anterior B', color: 'red', plate: 88, doneBy: '16:00', extras: [openMat], blocks: [
+  fri: { after: 'push', name: 'Anterior B', color: 'red', plate: 88, doneBy: '16:00', extras: [openMat], blocks: [
     { name: 'Lifting', items: [incline(), lift('pec-fly', 'Pec fly', 'Chest', 3, 8, 12, { load: ['shoulder'], cue: 'Hug a barrel. Open until you feel a stretch, not a pinch.' }), big('shoulder-press', 'Shoulder press', 'Front delts', 1, 5, 8, { load: ['shoulder'], cue: 'Machine, elbows slightly forward.' }), squat(), legExt(), lateral(), jm(), underhand(), katana(), adductor(), crunch()] }] },
-  sat: { name: 'Hangs and climbing', pausedName: 'Hangs', color: 'yellow', plate: 66, extras: [climb], blocks: [{ name: 'Fingers', pausedNote: 'Skip them if your fingers are stiff.', note: 'Do these before climbing. Skip them if your fingers are stiff.', items: [hangs()] }] },
+  sat: { after: 'pull', name: 'Hangs and climbing', pausedName: 'Hangs', color: 'yellow', plate: 66, extras: [climb], blocks: [{ name: 'Fingers', pausedNote: 'Skip them if your fingers are stiff.', note: 'Do these before climbing. Skip them if your fingers are stiff.', items: [hangs()] }] },
   sun: { name: 'Full rest', color: 'white', plate: 44, note: 'Nothing today. Eat, sleep, walk.' },
+};
+
+// Daily routines around the training. mins = rough time for the item. startWeek works as it does for lifts.
+const step = (id, name, dose, mins, cue, o = {}) => ({ id, name, dose, mins, cue, ...o });
+const couch = step('couch', 'Couch stretch', '2 \u00d7 45 s each side', 3, 'Back shin up a wall or couch, other foot in front. Squeeze the glute of the back leg and stay tall. You should feel the front of the hip, not the lower back.');
+const frog = step('frog', 'Frog stretch', '2 \u00d7 60 s', 2, 'Hands and knees, knees wide, shins parallel. Sit your hips back slowly with a flat back. Back off if the knees or the front of the hips pinch.');
+export const ROUTINES = {
+  morning: { name: 'Morning', note: 'Walk first, then the floor. Your back is stiffest right after bed, so keep it flat and save toe touches for later in the day.', items: [
+    step('walk', 'Walking pad', '15 min, brisk', 15, 'Fast, but you can still talk. Water first is fine, and so is no food. Eat first if you feel dizzy.', { field: ['minutes', 'Minutes walked', 15] }),
+    step('child-rocker', 'Child rocker (GOATA)', '20 slow reps', 1, 'All fours, knees slightly out, big toes together, heels flared out. Keep shins and the tops of your feet on the floor. Rock your hips back toward your heels, chest up, then forward. Rolled towel under the ankles if they lift.'),
+    step('toe-rocker', 'Toe-tuck rocker (GOATA)', '10 to 20 reps', 1, 'Same rock with your toes tucked under, on the balls of your feet, heels straight. It stretches the bottom of the foot hard. Pillow under your knees if it is too much.'),
+    step('bow-hip', 'Bow hip stretch (GOATA)', '40 s each side', 2, 'From all fours, bring one shin under you and send the other leg back, like an easy pigeon. Turn your chest toward the front knee and sit back into the hip. Stop if the front knee hurts.'),
+    step('shoulders', 'Shoulder circles', '10 each way, each arm', 1, 'Biggest slow circle you can make without your ribs or lower back moving. Gets the shoulders ready for pulling and pressing.'),
+    step('side-rocker', 'Side-to-side rocker (GOATA)', '20 each side', 2, 'All fours, knees about two fists apart, heels out. Sit halfway back and sway your hips from side to side, loading each leg in turn.', { startWeek: 3 }),
+    step('squat-hold', 'Deep squat hold', '45 s', 1, 'Heels down, hold a door frame if you need to. Let your hips sink and breathe.', { startWeek: 3 }),
+  ] },
+  after: { name: 'After training stretch', note: 'This builds flexibility. It will not make you less sore, so skip it before you skip sleep or food.', push: [
+    couch,
+    step('doorway', 'Doorway chest stretch', '2 \u00d7 45 s', 2, 'Forearms on the frame, elbows just below shoulder height, step through. Feel the chest, not the front of the shoulder.'),
+    frog,
+  ], pull: [
+    step('lat', 'Lat stretch', '2 \u00d7 45 s each side', 3, 'Hold a post or the edge of a bench with one hand, thumb up, and sit your hips back and away. Breathe into your side. No hanging needed, so your fingers rest.'),
+    step('forearm', 'Forearm stretch', '2 \u00d7 30 s each side', 2, 'Arm straight, palm up, gently pull the whole hand back. Pull on the palm, not on the fingertips. Skip it if a finger or elbow is sore.'),
+    step('figure-four', 'Figure-four hip stretch', '60 s each side', 2, 'On your back, ankle over the other knee, pull that thigh in. Keep your tailbone on the floor.'),
+  ], legs: [couch, frog] },
+  bed: { name: 'Before bed', note: 'Slow and easy. Do the hang first so your blood pressure has time to settle.', items: [
+    step('decompress', 'Upside-down decompression', '2 to 3 \u00d7 1 min', 5, 'Check the bar and both ankle locks every time. Hang loose and breathe, no swinging or twisting. Come up slowly, then sit for a minute before the next one. Never more than 3 minutes in one go. Come down straight away for a headache, blurry vision, eye pain or dizziness.', { warn: 'Skip it with high blood pressure, any eye, heart or circulation problem, a disc injury, an ear infection, or after alcohol or a big meal. Have someone in the house.' }),
+    step('child-rocker', 'Child rocker (GOATA)', '20 slow reps', 1, 'Same as the morning, slower.'),
+    step('hamstring', 'Lying hamstring stretch', '60 s each side', 2, 'On your back with a strap or belt around one foot. Raise the leg until you feel a mild pull, knee nearly straight.'),
+    step('breathing', 'Slow breathing', '2 min', 2, 'On your back, in for 4 seconds, out for 6. Phone away after this.'),
+  ] },
 };
 
 const pm = (n) => `https://europepmc.org/article/MED/${n}`;
@@ -81,5 +112,20 @@ export const GUIDE = [
     'Tuesday\u2019s row is wide for the upper back. Thursday\u2019s is tucked for the lats.',
     'Keenan flaps replace pullovers. The cuff gives your fingers and elbows a break. Some coaches argue they mainly train the teres major.'],
     links: [['Seated against lying leg curl', pm(33009197)], ['Leg extension hip angle', pm(39699974)], ['Incline against preacher curl', pm(42829982)], ['Keenan flap setup', 'https://www.youtube.com/watch?v=w6pWZe6NRmo']] },
+  { title: 'Morning, GOATA and stretching', text: [
+    'GOATA came from watching slow-motion video of athletes who rarely got hurt. Its idea is to move with your weight on the back of the body, hips behind the ribs and the inside ankle bone high.',
+    'No published study has tested GOATA. The injury claims come from the people who sell it. The rockers are still a gentle way to work ankles, feet and hips, so they earn a few minutes as mobility work.',
+    'Keep your lifting technique as it is, and do not force a new walking style at speed.',
+    'Walk before you bend. Discs hold more fluid in the early morning, and people with ongoing back pain hurt less when they avoided bending then.',
+    'Walking before food does not burn more body fat over time than walking after food. Do it because it is easy cardio you actually do.',
+    'Stretching after training did not reduce soreness or speed up strength recovery in 11 small trials. It does build flexibility, with gains levelling off at about 10 minutes a week for each muscle.',
+    'Lifting through a full range builds about as much flexibility as stretching, so the stretches here cover what your lifts miss.'],
+    links: [['GOATA child rocker', 'https://www.goatamovement.com/childrocker'], ['Morning bending and back pain', pm(9854759)], ['Fasted against fed cardio', pm(25429252)], ['Stretching after training', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8133317/'], ['How much stretching', pm(39614059)], ['Lifting against stretching', pm(33917036)]] },
+  { title: 'Hanging upside down safely', text: [
+    'It does open up the lower back a little: 0.3 to 4 mm on X-ray. Nobody has shown that this lasts, and the evidence that it helps back pain is weak.',
+    'In healthy young adults, hanging by the ankles took blood pressure from about 110/77 to 130/90 and doubled the pressure inside the eyes. Both came back down on standing up.',
+    'In a study of 20 people with back pain, using sessions of up to 20 minutes, three got lasting headaches and three got lasting blurred vision.',
+    'So keep each hang to about a minute, 3 at the very most, and stop at any warning sign.'],
+    links: [['Eye and blood pressure upside down', pm(6517124)], ['X-rays and side effects', pm(3155939)], ['Gravity boots in healthy adults', pm(18802266)]] },
   { title: 'Effort and adding weight', text: ['Big lifts stop 1 to 2 reps short of failure. Smaller lifts go to 0 or 1 short.', 'For the first two weeks, keep 2 reps in the tank on triceps work. It is new volume for your elbows.', 'When every set reaches the top of its range, the app adds the smallest step.', 'Four weeks build and the fifth is light: half the sets and no hangs.'] },
 ];

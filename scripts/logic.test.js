@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cleanReview } from '../lib/coach.js';
 import { strong } from '../lib/store.js';
-import { PLAN } from '../public/plan.js';
+import { PLAN, ROUTINES } from '../public/plan.js';
 import { WEEK, allExercises, dayKey, dayPlan, findExercise, history, monday, painBlock, planWeek, ruleReview, seconds, target } from '../public/logic.js';
 
 const day = (id, sets, more = {}) => ({ ex: { [id]: { sets: sets.map(([w, r]) => ({ w, r, done: true })), ...more } } });
@@ -89,6 +89,14 @@ test('weak version tags still match on save', () => {
   assert.equal(strong('W/"abc"'), '"abc"');
   assert.equal(strong('"abc"'), '"abc"');
   assert.equal(strong(undefined), undefined);
+});
+test('routines have what the checklist needs', () => {
+  const { note: _, name: __, ...after } = ROUTINES.after;
+  for (const list of [ROUTINES.morning.items, ROUTINES.bed.items, ...Object.values(after)]) {
+    assert.equal(new Set(list.map((x) => x.id)).size, list.length);
+    for (const x of list) assert.ok(x.id && x.name && x.dose && x.cue && x.mins > 0, x.id);
+  }
+  for (const k of WEEK) assert.ok(!PLAN[k].after || after[PLAN[k].after], k);
 });
 test('plan data is complete and shared ids agree', () => {
   const seen = {};

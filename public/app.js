@@ -1,4 +1,4 @@
-import { GUIDE, PLAN } from './plan.js';
+import { GUIDE, PLAN, ROUTINES } from './plan.js';
 import {
   WEEK, addDays, allExercises, blockedBy, dayPlan, doneSets, e1rm, findExercise, history, iso, liftName,
   minutes, monday, painBlock, parse, paused, planWeek, plannedSets, seconds, target, weeklySets,
@@ -325,6 +325,32 @@ function section(b) {
     <div class="body">${askDid(`parts.${b.name}`, part)}${b.note && !no ? `<p class="why">${esc(b.note)}</p>` : ''}</div>${no ? '' : b.items.map(exercise).join('')}</details>`;
 }
 
+// Morning, after-training and bedtime routines: a tick for each step, kept apart from the training log.
+function steps(key, day = planDay()) {
+  const { n } = planWeek(S.settings.startDate, date);
+  const list = key === 'after' ? ROUTINES.after[day.after] || [] : ROUTINES[key].items;
+  return list.filter((x) => n >= (x.startWeek || 1));
+}
+function routine(key, day) {
+  const list = steps(key, day);
+  if (!list.length) return '';
+  const r = session().routines?.[key] || {};
+  const at = `routines.${key}`;
+  const done = list.filter((x) => r.items?.[x.id]).length;
+  const no = r.did === 'no';
+  const mins = list.reduce((n, x) => n + x.mins, 0);
+  const meta = no ? `Not done${whyText(r) ? `: ${esc(whyText(r))}` : ''}` : done >= list.length ? 'Done' : `${done ? `${done}/${list.length} done` : `${list.length} steps`}, about ${mins} min`;
+  return `<details class="sec" ${panel(`r:${key}`)}><summary>${no ? NO : ring(done, list.length)}<span class="name"><h2>${ROUTINES[key].name}</h2><span class="meta">${meta}</span></span></summary>
+    <div class="body">${askDid(at, r)}${no ? '' : `<p class="why">${esc(ROUTINES[key].note)}</p>`}</div>
+    ${no ? '' : list.map((x) => {
+      const on = !!r.items?.[x.id];
+      const [k, label, usual] = x.field || [];
+      return `<div class="step"><div class="row between"><details ${panel(`s:${key}.${x.id}`)}><summary><span class="name"><h3>${esc(x.name)}</h3><span class="meta">${esc(x.dose)}</span></span></summary><p>${esc(x.cue)}</p>${x.warn ? `<p class="warn">${esc(x.warn)}</p>` : ''}</details>
+        <button class="tick" data-act="step" data-k="${key}" data-id="${x.id}" aria-pressed="${on}" aria-label="${esc(x.name)} done">&#10003;</button></div>
+        ${on && k ? `<label class="field">${label}<input type="number" inputmode="decimal" min="0" data-in="${at}.${k}" value="${esc(r[k] ?? usual)}"></label>` : ''}</div>`;
+    }).join('')}</details>`;
+}
+
 function extra(x) {
   const e = session().extras?.[x.id] || {};
   const week = planWeek(S.settings.startDate, date);
@@ -378,13 +404,17 @@ function todayView() {
     ${next ? `<button class="btn main go" data-act="next">${done ? 'Continue' : 'Start'}: ${esc(plan(next).name)}</button>` : ''}
     ${readiness()}
     ${coachPanel(s)}
+    ${routine('morning', day)}
     ${checkin()}
+    ${missed ? routine('bed', day) : ''}
     ${missed ? '' : `${blocks().map(section).join('')}
     ${extrasSection(day)}
+    ${routine('after', day)}
     <details class="sec" ${panel('finish')}><summary>${ring(s.finishedAt ? 1 : 0, 1)}<span class="name"><h2>Finish</h2><span class="meta">${s.finishedAt ? `Saved${s.effort ? `, effort ${s.effort}/10` : ''}` : 'Rate it and get your next step'}</span></span></summary><div class="body">
       <div>How hard was it overall?${scale('effort', s.effort, 1, 10, 'Easy', 'All out')}</div>
       <div class="field"><label>How did it feel?<textarea data-in="feel" placeholder="Energy, technique, anything sore, how rolling went">${esc(s.feel)}</textarea></label></div>
       <div class="field"><button class="btn main" data-act="finish" ${busy ? 'disabled' : ''}>${busy ? 'Saving' : s.finishedAt ? 'Save changes' : 'Finish and get my next step'}</button></div></div></details>
+    ${routine('bed', day)}
     <div class="chips"><button data-act="custom">Add exercise</button><button data-act="change-day" aria-expanded="${pickingDay}">Do a different day</button></div>`}
     ${pickingDay && !missed ? `<div class="card">${WEEK.map((k) => `<button class="log" data-act="set-day" data-v="${k}">${esc(dayPlan(S, date, k).name)}</button>`).join('')}</div>` : ''}
   </div>`;
@@ -407,6 +437,7 @@ function planView() {
       ${(d.blocks || []).map((b) => `<h4>${esc(b.name)}</h4><ul class="list">${b.items.map((e) => `<li><div class="row between"><b>${esc(e.name)}</b><span class="goal">${e.sets} \u00d7 ${range(e)}${reps(e)}</span></div><span class="dim small">${esc(e.part || e.muscle)}</span></li>`).join('')}</ul>`).join('')}
       <ul class="list">${(d.extras || []).map((x) => `<li><b>${esc(x.name)}</b> ${esc(x.time || '')}</li>`).join('')}${!list.length && !d.extras ? `<li>${esc(d.note)}</li>` : ''}</ul></details>`;
   }).join('')}
+  <h2>Every day</h2>${[['Morning', ROUTINES.morning.items], ['After pressing days', ROUTINES.after.push], ['After pulling days', ROUTINES.after.pull], ['After the bike', ROUTINES.after.legs], ['Before bed', ROUTINES.bed.items]].map(([name, list]) => `<details class="card"><summary><span><span class="dim small">About ${list.reduce((n, x) => n + x.mins, 0)} min</span><h3>${name}</h3></span></summary><ul class="list">${list.map((x) => `<li><div class="row between"><b>${esc(x.name)}</b><span class="goal">${esc(x.dose)}</span></div>${x.startWeek ? `<span class="dim small">From week ${x.startWeek}</span>` : ''}</li>`).join('')}</ul></details>`).join('')}
   <h2>Why it is built this way</h2>${GUIDE.map((g) => `<details class="card"><summary><h3>${esc(g.title)}</h3></summary>${g.text.map((t) => `<p>${esc(t)}</p>`).join('')}${(g.links || []).map(([n, u]) => `<p class="small"><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)}</a></p>`).join('')}</details>`).join('')}`;
 }
 
@@ -445,7 +476,7 @@ function chart(ex) {
 }
 
 function progressView() {
-  const dates = Object.keys(S.sessions).filter((d) => d <= today).sort().reverse();
+  const dates = Object.keys(S.sessions).filter((d) => d <= today && trained(S.sessions[d])).sort().reverse();
   const from = monday(today);
   const done = dates.filter((d) => didIt(S.sessions[d]));
   const lifts = allExercises().filter((e, i, a) => a.findIndex((x) => x.id === e.id) === i);
@@ -593,12 +624,31 @@ const act = {
     if (o.did === v) delete o.did; else o.did = v;
     o.done = o.did === 'yes';
     if (o.did !== 'no') { delete o.why; delete o.reason; delete o.instead; }
+    if (p.startsWith('routines.')) {
+      const list = steps(p.slice(9));
+      o.items = o.did === 'yes' ? Object.fromEntries(list.map((x) => [x.id, true])) : {};
+      for (const { field } of list) if (field) { if (o.did === 'yes') o[field[0]] ??= field[2]; else delete o[field[0]]; }
+    }
+    changed(); refresh();
+  },
+  step: ({ k, id }) => {
+    const o = slot(`routines.${k}`);
+    const list = steps(k);
+    const { field } = list.find((x) => x.id === id);
+    o.items ??= {};
+    o.items[id] = !o.items[id];
+    if (field) { if (o.items[id]) o[field[0]] ??= field[2]; else delete o[field[0]]; }
+    const all = list.every((x) => o.items[x.id]);
+    if (all) o.did = 'yes'; else delete o.did;
+    o.done = all;
+    if (all) open.delete(`r:${k}`);
     changed(); refresh();
   },
   why: ({ p, v }) => { const o = slot(p); if (o.why === v) delete o.why; else o.why = v; if (o.why === 'Sore or hurt') open.add('checkin'); changed(); refresh(); },
   missed: ({ p }) => {
     if (!p) edit().missedAt = Date.now();
     else if (p.startsWith('parts.')) open.delete(`b:${p.slice(6)}`);
+    else if (p.startsWith('routines.')) open.delete(`r:${p.slice(9)}`);
     else open.delete('extras');
     changed(); push(); refresh();
     if (!p) scrollTo(0, 0);

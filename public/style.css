@@ -138,3 +138,14 @@ input[type=range] { padding: 0; border: 0; background: none; min-height: 40px; a
 .did + .why, .did + .two { margin-top: 12px; }
 .extra .did { margin-top: 10px; }
 .ring.no { background: var(--line); color: var(--ink); mask: none; }
+
+/* Morning, after-training and bedtime steps */
+.step { border-top: 1px solid var(--line); padding: 10px 16px; }
+.step .row { align-items: flex-start; gap: 12px; }
+.step details { flex: 1; min-width: 0; }
+.sec .step summary { min-height: 44px; padding: 0; }
+.step details[open] > summary::after { content: ''; transform: rotate(-135deg); margin: 4px 4px 0 0; }
+.step .meta { white-space: normal; }
+.step details p { margin: 6px 0 4px; font-size: 15px; }
+.step .tick { flex: none; width: 52px; }
+.step .warn { border-left: 3px solid var(--red); padding-left: 10px; font-weight: 500; }
