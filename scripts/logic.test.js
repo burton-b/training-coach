@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { cleanReview } from '../lib/coach.js';
 import { strong } from '../lib/store.js';
 import { PLAN, ROUTINES, VIDEOS } from '../public/plan.js';
-import { WEEK, allExercises, dayKey, dayPlan, findExercise, history, monday, painBlock, planWeek, plannedSets, ruleReview, seconds, target } from '../public/logic.js';
+import { WEEK, allExercises, dayKey, dayPlan, findExercise, history, monday, painBlock, planWeek, plannedSets, timeOf, ruleReview, seconds, target } from '../public/logic.js';
 
 const day = (id, sets, more = {}) => ({ ex: { [id]: { sets: sets.map(([w, r]) => ({ w, r, done: true })), ...more } } });
 const state = (sessions, coach = {}) => ({ settings: { startDate: '2027-01-04', unit: 'lb' }, sessions, coach: { targets: {}, ...coach } });
@@ -85,7 +85,12 @@ test('classes and climbing stay out until their start date', () => {
   assert.deepEqual([plannedSets(s, '2027-01-10').Fingers, plannedSets(s, '2027-01-11').Fingers], [10, 5]);
   assert.ok(!dayPlan(s, '2027-01-16').blocks && !dayPlan(s, '2027-01-16').extras);
   assert.deepEqual(names('2027-01-11'), ['gi']);
-  assert.deepEqual(names('2027-01-13'), ['bike', 'climb', 'gi']);
+  assert.deepEqual(names('2027-01-13'), ['bike', 'gi']);
+  assert.deepEqual(names('2027-01-14'), ['climb']);
+  assert.deepEqual(names('2027-01-07'), []);
+  s.settings.times = { mon: { start: '14:40' } };
+  assert.equal(timeOf(s, '2027-01-04'), undefined);
+  assert.equal(timeOf(s, '2027-01-11').start, '14:40');
   assert.deepEqual(names('2027-01-17'), ['climb']);
   delete s.settings.classesFrom;
   assert.deepEqual(names('2027-01-04'), ['gi']);

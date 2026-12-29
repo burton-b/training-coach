@@ -37,6 +37,9 @@ export const ACTIVE = Object.fromEntries(WEEK.map((k) => [k, { ...PLAN[k], ...(P
 export const paused = (state, date) => !!state.settings.classesFrom && date < state.settings.classesFrom;
 export const dayPlan = (state, date, key = dayKey(date)) => (paused(state, date) ? PAUSED : ACTIVE)[key];
 
+// When each day starts, from the private settings. It follows the class timetable, so it waits until classes start.
+export const timeOf = (state, date, key = dayKey(date)) => (paused(state, date) ? undefined : state.settings.times?.[key]);
+
 // Week 5 of every 5 is light.
 export function planWeek(startDate, date) {
   const weeks = Math.round((parse(monday(date)) - parse(monday(startDate || date))) / (7 * 864e5));

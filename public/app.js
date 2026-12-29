@@ -1,7 +1,7 @@
 import { GUIDE, ROUTINES, VIDEOS } from './plan.js';
 import {
   ACTIVE, AREAS, WEEK, addDays, allExercises, blockedBy, dayPlan, doneSets, e1rm, findExercise, history, iso, liftName,
-  minutes, monday, painBlock, parse, paused, planWeek, plannedSets, seconds, target, weeklySets,
+  minutes, monday, painBlock, parse, paused, planWeek, plannedSets, seconds, target, timeOf, weeklySets,
 } from './logic.js';
 
 const $ = (s) => document.querySelector(s);
@@ -151,13 +151,13 @@ const nice = (d, opts = { weekday: 'long', month: 'long', day: 'numeric' }) => p
 const reps = (ex) => (ex.unit === 'sec' ? ' s' : '');
 const range = (t) => (t.lo === t.hi ? t.lo : `${t.lo}\u2013${t.hi}`);
 
-function startBy(day, mins) {
-  if (!day.doneBy || !mins) return '';
-  const [h, m] = day.doneBy.split(':').map(Number);
+function clock(hhmm, less = 0) {
+  const [h, m] = hhmm.split(':').map(Number);
   const at = new Date();
-  at.setHours(h, m - mins, 0, 0);
+  at.setHours(h, m - less, 0, 0);
   return at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }
+const startBy = (day, mins) => (day.doneBy && mins ? clock(day.doneBy, mins) : '');
 
 /* ---------- Open and closed panels ---------- */
 let open = new Set();
@@ -349,7 +349,7 @@ function routine(key, day) {
   const no = r.did === 'no';
   const mins = list.reduce((n, x) => n + x.mins, 0);
   const meta = no ? `Not done${whyText(r) ? `: ${esc(whyText(r))}` : ''}` : done >= list.length ? 'Done' : `${done ? `${done}/${list.length} done` : `${list.length} steps`}, about ${mins} min`;
-  return `<details class="sec" ${panel(`r:${key}`)}><summary>${no ? NO : ring(done, list.length)}<span class="name"><h2>${ROUTINES[key].names?.[day[key]] || ROUTINES[key].name}</h2><span class="meta">${meta}</span></span></summary>
+  return `<details class="sec" ${panel(`r:${key}`)}><summary>${no ? NO : ring(done, list.length)}<span class="name"><h2>${ROUTINES[key].name}</h2><span class="meta">${meta}</span></span></summary>
     <div class="body">${askDid(at, r)}${no ? '' : `<p class="why">${esc(ROUTINES[key].notes?.[day[key]] || ROUTINES[key].note)}</p>`}</div>
     ${no ? '' : list.map((x) => {
       const on = !!r.items?.[x.id];
@@ -372,7 +372,7 @@ function extrasSection(day) {
   const all = day.extras.map((x) => session().extras?.[x.id] || {});
   const done = all.filter((e) => e.done).length;
   const no = all.every((e) => e.did === 'no');
-  return `<details class="sec" ${panel('extras')}><summary>${no ? NO : ring(done, day.extras.length)}<span class="name"><h2>${!day.blocks?.length ? 'Do today' : day.blocks.some((b) => b.name === 'Lifting') ? 'After lifting' : 'After hangs'}</h2><span class="meta">${no ? `Not done${whyText(all[0]) ? `: ${esc(whyText(all[0]))}` : ''}` : esc(day.extras.map((x) => x.name).join(', '))}</span></span></summary>${day.extras.map(extra).join('')}</details>`;
+  return `<details class="sec" ${panel('extras')}><summary>${no ? NO : ring(done, day.extras.length)}<span class="name"><h2>${day.extrasAt ? 'Before lifting' : !day.blocks?.length ? 'Do today' : day.blocks.some((b) => b.name === 'Lifting') ? 'After lifting' : 'After hangs'}</h2><span class="meta">${no ? `Not done${whyText(all[0]) ? `: ${esc(whyText(all[0]))}` : ''}` : esc(day.extras.map((x) => x.name).join(', '))}</span></span></summary>${day.extras.map(extra).join('')}</details>`;
 }
 
 function coachCard(c, heading) {
@@ -396,7 +396,8 @@ function todayView() {
   const s = session();
   const week = planWeek(S.settings.startDate, date);
   const mins = totalTime() ? minutes(totalTime()) : 0;
-  const by = date === today && !s.finishedAt && startBy(day, mins && mins + steps('before', day).reduce((n, x) => n + x.mins, 0));
+  const time = timeOf(S, date);
+  const by = !time?.start && date === today && !s.finishedAt && startBy(day, mins && mins + steps('before', day).reduce((n, x) => n + x.mins, 0));
   const sets = items().map(plan);
   const total = sets.reduce((n, p) => n + p.count, 0);
   const done = sets.reduce((n, p) => n + p.done, 0);
@@ -406,9 +407,9 @@ function todayView() {
     <div class="row between small dim"><span>${date === today ? 'Today, ' : ''}${nice(date)}</span><span id="sync">${sync}</span></div>
     ${weekBar()}
     <h1>${esc(day.name)}</h1>
-    <p class="facts">Week ${week.n}${week.light ? ', light' : ''}${mins && !missed ? `<span>${done && done < total ? `${minutes(leftTime())} min left` : `${mins} min`}</span><span>${done}/${total} sets</span>` : ''}${by && !done && !missed ? `<span>Start by ${by}</span>` : ''}</p>
+    <p class="facts">Week ${week.n}${week.light ? ', light' : ''}${mins && !missed ? `<span>${done && done < total ? `${minutes(leftTime())} min left` : `${mins} min`}</span><span>${done}/${total} sets</span>` : ''}${by && !done && !missed ? `<span>Start by ${by}</span>` : ''}${time?.start && !done && !missed ? `<span>Start at ${clock(time.start)}</span>` : ''}</p>
     ${total && !missed ? `<div class="track day"><i style="width:${(done / total) * 100}%"></i></div>` : ''}
-    ${day.note ? `<p class="why">${esc(day.note)}</p>` : ''}
+    ${day.note ? `<p class="why">${esc(day.note)}</p>` : ''}${time?.note && !missed ? `<p class="why">${esc(time.note)}</p>` : ''}
     ${askTrained(day)}
     ${next ? `<button class="btn main go" data-act="next">${done ? 'Continue' : 'Start'}: ${esc(plan(next).name)}</button>` : ''}
     ${readiness()}
@@ -417,9 +418,9 @@ function todayView() {
     ${checkin()}
     ${missed ? routine('bed', day) : ''}
     ${missed ? '' : `${routine('before', day)}
-    ${blocks().map(section).join('')}
+    ${blocks().map((b, i) => section(b) + (i + 1 === day.extrasAt ? extrasSection(day) : '')).join('')}
     ${day.extras?.some((x) => x.id === 'gi' || x.id === 'open-mat') ? routine('gi', day) : ''}
-    ${extrasSection(day)}
+    ${day.extrasAt ? '' : extrasSection(day)}
     ${routine('after', day)}
     <details class="sec" ${panel('finish')}><summary>${ring(s.finishedAt ? 1 : 0, 1)}<span class="name"><h2>Finish</h2><span class="meta">${s.finishedAt ? `Saved${s.effort ? `, effort ${s.effort}/10` : ''}` : 'Rate it and get your next step'}</span></span></summary><div class="body">
       <div>How hard was it overall?${scale('effort', s.effort, 1, 10, 'Easy', 'All out')}</div>
@@ -444,7 +445,8 @@ function planView() {
     const d = ACTIVE[k];
     const list = (d.blocks || []).flatMap((b) => b.items);
     const secs = list.reduce((n, e) => n + seconds(e), 0);
-    return `<details class="card coach" data-color="${d.color}"><summary><span><span class="dim small">${nice(addDays(monday(today), WEEK.indexOf(k)), { weekday: 'long' })}${secs ? `, about ${minutes(secs)} min` : ''}</span><h3>${esc(d.name)}</h3></span></summary>
+    const time = S.settings.times?.[k];
+    return `<details class="card coach" data-color="${d.color}"><summary><span><span class="dim small">${nice(addDays(monday(today), WEEK.indexOf(k)), { weekday: 'long' })}${time?.start ? `, ${clock(time.start)}` : ''}${secs ? `, about ${minutes(secs)} min` : ''}</span><h3>${esc(d.name)}</h3></span></summary>${time?.note ? `<p class="small dim">${esc(time.note)}</p>` : ''}
       ${(d.blocks || []).map((b) => `<h4>${esc(b.name)}</h4><ul class="list">${b.items.map((e) => `<li><div class="row between"><b>${esc(e.name)}</b><span class="goal">${e.sets} \u00d7 ${range(e)}${reps(e)}</span></div><div class="row between"><span class="dim small">${esc(e.part || e.muscle)}</span>${video(e.id, e.name)}</div></li>`).join('')}</ul>`).join('')}
       <ul class="list">${(d.extras || []).map((x) => `<li><b>${esc(x.name)}</b> ${esc(x.time || '')}</li>`).join('')}${!list.length && !d.extras ? `<li>${esc(d.note)}</li>` : ''}</ul></details>`;
   }).join('')}

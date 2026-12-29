@@ -24,11 +24,17 @@ export async function PUT(request) {
       else if (typeof session === 'object') state.sessions[date] = session;
     }
     if (input.settings && typeof input.settings === 'object') {
-      const { unit, startDate, classesFrom, about } = input.settings;
+      const { unit, startDate, classesFrom, about, times } = input.settings;
       if (unit === 'lb' || unit === 'kg') state.settings.unit = unit;
       if (DATE.test(startDate)) state.settings.startDate = startDate;
       if (DATE.test(classesFrom)) state.settings.classesFrom = classesFrom;
       else if (classesFrom === '') delete state.settings.classesFrom;
+      if (times && typeof times === 'object') {
+        state.settings.times = Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].filter((k) => times[k] && typeof times[k] === 'object').map((k) => [k, {
+          ...(/^([01]\d|2[0-3]):[0-5]\d$/.test(times[k].start) && { start: times[k].start }),
+          ...(typeof times[k].note === 'string' && { note: times[k].note.slice(0, 300) }),
+        }]));
+      }
       if (typeof about === 'string') state.settings.about = about.slice(0, 6000);
     }
     return state;
