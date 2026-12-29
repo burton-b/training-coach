@@ -92,7 +92,7 @@ async function pull() {
       settingsDirty = true;
     }
     keep();
-    render();
+    refresh();
     push();
   } catch (e) {
     if (e.status === 401) gate(e.needsSetup);
@@ -306,9 +306,9 @@ function coachCard(c, heading) {
 
 // The last thing the coach said before this day, or its verdict on this session once it is finished.
 function coachPanel(s) {
-  const c = S.coach.latest;
-  const mine = c?.date === date && s.finishedAt;
-  if (!c || !(mine || c.date < date)) return '';
+  const c = (S.coach.log || []).filter((x) => x.date < date || (x.date === date && (s.finishedAt || x.by === 'claude'))).at(-1);
+  if (!c) return '';
+  const mine = c.date === date;
   return `<details class="sec coach" ${panel('coach')}><summary><span class="name"><h3>${esc(c.headline)}</h3><span class="meta">Coach, ${mine ? 'on this session' : `after ${nice(c.date, { weekday: 'long' })}`}</span></span></summary>
     <div class="body"><p>${esc(c.next)}</p>${c.watch ? `<p><b>Watch:</b> ${esc(c.watch)}</p>` : ''}${mine ? reviewBody(c) : ''}</div></details>`;
 }
@@ -340,18 +340,18 @@ function todayView() {
     <details class="sec" ${panel('finish')}><summary>${ring(s.finishedAt ? 1 : 0, 1)}<span class="name"><h2>Finish</h2><span class="meta">${s.finishedAt ? `Saved${s.effort ? `, effort ${s.effort}/10` : ''}` : 'Rate it and get your next step'}</span></span></summary><div class="body">
       <div>How hard was it overall?${scale('effort', s.effort, 1, 10, 'Easy', 'All out')}</div>
       <div class="field"><label>How did it feel?<textarea data-in="feel" placeholder="Energy, technique, anything sore, how rolling went">${esc(s.feel)}</textarea></label></div>
-      <div class="field"><button class="btn main" data-act="finish" ${busy ? 'disabled' : ''}>${busy === 'coach' ? 'Coach is reading your log' : s.finishedAt ? 'Update and ask the coach again' : 'Finish and get my next step'}</button></div></div></details>
+      <div class="field"><button class="btn main" data-act="finish" ${busy ? 'disabled' : ''}>${busy ? 'Saving' : s.finishedAt ? 'Save changes' : 'Finish and get my next step'}</button></div></div></details>
     <div class="chips"><button data-act="custom">Add exercise</button><button data-act="change-day" aria-expanded="${pickingDay}">Do a different day</button></div>
     ${pickingDay ? `<div class="card">${WEEK.map((k) => `<button class="log" data-act="set-day" data-v="${k}">${esc(PLAN[k].name)}</button>`).join('')}</div>` : ''}
   </div>`;
 }
 
 function reviewBody(c) {
-  const changes = (c.changed || []).map((id) => { const t = S.coach.targets[id]; const ex = findExercise(id); return t && ex ? `<li><b>${esc(ex.name)}</b>: ${t.sets ? `${t.sets} \u00d7 ${range(t)}${t.weight !== null ? ` at ${t.weight} ${unit()}` : ''}` : 'leave out next time'}. ${esc(t.note)}</li>` : ''; }).join('');
+  const changes = (c.changed || []).map((id) => { const t = S.coach.targets[id]; const ex = findExercise(id); return t?.date === c.date && ex ? `<li><b>${esc(ex.name)}</b>: ${t.sets ? `${t.sets} \u00d7 ${range(t)}${t.weight !== null ? ` at ${t.weight} ${unit()}` : ''}` : 'leave out next time'}. ${esc(t.note)}</li>` : ''; }).join('');
   return `<p>${esc(c.review)}</p>
     ${c.focus?.length ? `<h3 style="margin-top:14px">Work on</h3><ul class="list">${c.focus.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
     ${changes ? `<h3 style="margin-top:14px">Changed for next time</h3><ul class="list">${changes}</ul>` : ''}
-    ${c.by === 'rules' ? `<p class="small dim">Written by the app's built-in rules. ${esc(c.reason)}</p>` : ''}`;
+    <p class="small dim">${c.by === 'claude' ? 'Reviewed by Claude.' : 'Quick check by the app. For a full review, tell Claude \u201cjudge today\u2019s workout\u201d.'}</p>`;
 }
 
 function planView() {
@@ -421,14 +421,13 @@ function coachView() {
   const c = S.coach;
   return `<div data-color="blue"><h1>Coach</h1>
     ${c.latest ? coachCard(c.latest, `After ${nice(c.latest.date)}`) + `<section class="card">${reviewBody(c.latest)}</section>` : '<p class="dim" style="margin-top:10px">Finish a session and the coach will judge it and set your next one.</p>'}
-    <h2>Ask the coach</h2><section class="card"><label>Your question<textarea id="q" maxlength="1000" placeholder="Should I climb on Saturday if my fingers are stiff?"></textarea></label>
-      <div class="field"><button class="btn main" data-act="ask" ${busy ? 'disabled' : ''}>${busy === 'ask' ? 'Thinking' : 'Ask'}</button></div></section>
-    ${[...(c.chat || [])].reverse().slice(0, 10).map((m) => `<section class="card"><b>${esc(m.q)}</b><p class="qa" style="margin-top:6px">${esc(m.a)}</p><p class="small dim">${nice(m.date)}</p></section>`).join('')}
+    <h2>Get a full review</h2><section class="card"><p>Open your training chat with Claude and say \u201cjudge today\u2019s workout\u201d. Claude reads your log and saves the next step here.</p>
+      <p class="small dim">In a different chat? Copy your log and paste it there.</p>
+      <div class="chips"><button data-act="copy">Copy my log</button></div></section>
     <details class="sec"><summary><span class="name"><h2>Settings</h2><span class="meta">Units, about you, backup, sign out</span></span></summary><div class="body"><div class="two"><label>Unit<select data-setting="unit"><option ${unit() === 'lb' ? 'selected' : ''}>lb</option><option ${unit() === 'kg' ? 'selected' : ''}>kg</option></select></label>
       <label>Week 1 started<input type="date" data-setting="startDate" value="${esc(S.settings.startDate)}"></label></div>
       <div class="field"><label>What the coach should know about you<textarea data-setting="about" rows="7" placeholder="Goals, injuries, pull-up numbers, bodyweight, class times">${esc(S.settings.about)}</textarea></label></div>
-      <p class="small dim" style="margin-top:12px">The AI coach has used $${(c.spent || []).filter((x) => Date.now() - x.t < 31 * 864e5).reduce((n, x) => n + x.usd, 0).toFixed(2)} of its $4.00 limit in the last 31 days. It pauses there, below the free $5.</p>
-      <div class="tools"><button class="link" data-act="copy">Copy my log for Claude</button><button class="link" data-act="download">Download backup</button><button class="link" data-act="logout">Sign out</button></div></div></details></div>`;
+      <div class="tools"><button class="link" data-act="download">Download backup</button><button class="link" data-act="logout">Sign out</button></div></div></details></div>`;
 }
 
 let pickingDay = false;
@@ -568,11 +567,11 @@ const act = {
     open = new Set(['finish']);
     store.set('timer', null);
     changed();
-    busy = 'coach';
+    busy = 'finish';
     refresh();
     const asked = date;
     try {
-      if (!(await push())) throw new Error('No connection. Your session is saved on this phone. Ask the coach again when you are online.');
+      if (!(await push())) throw new Error('No connection. Your session is saved on this phone. Press Finish again when you are online.');
       S.coach = (await api('coach', 'POST', { date: asked })).coach;
       keep();
     } catch (e) { toast(e.message); }
@@ -580,16 +579,6 @@ const act = {
     open = new Set(['coach']);
     refresh();
     scrollTo(0, 0);
-  },
-  ask: async () => {
-    const question = $('#q').value.trim();
-    if (!question) return $('#q').focus();
-    busy = 'ask'; refresh(); $('#q').value = question;
-    try {
-      await push();
-      S.coach = (await api('coach', 'POST', { date: today, question })).coach;
-      keep(); busy = ''; refresh();
-    } catch (e) { busy = ''; refresh(); $('#q').value = question; toast(e.message); }
   },
   copy: async () => {
     const recent = Object.fromEntries(Object.entries(S.sessions).filter(([d]) => d >= addDays(today, -35)));
@@ -671,6 +660,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') return void push();
   const now = iso(new Date());
   if (now !== today) { if (date === today) date = now; today = now; if (tab === 'today') render(); }
+  // Pick up a review Claude saved while the app was in the background.
+  if (!$('#tabs').hidden) pull();
 });
 addEventListener('online', push);
 

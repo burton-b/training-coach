@@ -1,6 +1,6 @@
-import { LIMIT, MAX_OUTPUT, cost, setAside, total, worstCase } from '../lib/budget.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { cleanReview } from '../lib/coach.js';
 import { PLAN } from '../public/plan.js';
 import { WEEK, allExercises, dayKey, findExercise, history, monday, painBlock, planWeek, ruleReview, seconds, target } from '../public/logic.js';
 
@@ -56,17 +56,19 @@ test('pain blocks loading and the rule coach says so', () => {
   assert.equal(painBlock(s.sessions['2027-01-05']).grip, true);
   assert.equal(ruleReview(s, '2027-01-05').verdict, 'ease');
 });
-test('AI spending stops before the free credit runs out', () => {
-  const now = Date.UTC(2027, 0, 31);
-  const opus = 'anthropic/claude-opus-5.6';
-  const one = worstCase(opus, 40000);
-  let list = [];
-  let calls = 0;
-  try { for (;; calls++) list = setAside(list, { t: now, usd: one }, now); } catch (e) { assert.equal(e.code, 'budget'); }
-  assert.ok(calls > 5 && total(list, now) <= LIMIT);
-  assert.ok(cost(opus, { input_tokens: 20000, output_tokens: MAX_OUTPUT }) <= one);
-  assert.equal(setAside(list, { t: now, usd: one }, now + 32 * 864e5).length, 1);
-  assert.ok(worstCase('someone/unknown-model', 40000) > one);
+test('a review from Claude is checked and clamped', () => {
+  const s = state({ '2027-01-04': day('incline-press', [[100, 8], [100, 8], [100, 8]]) });
+  const good = { verdict: 'push', headline: 'Go up', review: 'All sets hit 8.', next: 'Add weight.', focus: ['a', 'b', 'c', 'd'], targets: [{ id: 'incline-press', sets: 9, lo: 5, hi: 8, weight: 400, note: 'up' }] };
+  const { summary, targets } = cleanReview(good, s, '2027-01-04');
+  assert.equal(summary.by, 'claude');
+  assert.equal(summary.focus.length, 3);
+  assert.equal(targets['incline-press'].weight, 110);
+  assert.equal(targets['incline-press'].sets, press.sets + 1);
+  assert.equal(target({ ...s, coach: { targets } }, press, '2027-01-08').weight, 110);
+  assert.throws(() => cleanReview({ ...good, verdict: 'max' }, s, '2027-01-04'), /verdict/);
+  assert.throws(() => cleanReview({ ...good, targets: [{ id: 'nope', sets: 1, lo: 1, hi: 2 }] }, s, '2027-01-04'), /Unknown/);
+  s.sessions['2027-01-04'].checkin = { pain: { shoulders: 5, elbows: 5 } };
+  assert.ok(cleanReview(good, s, '2027-01-04').targets['incline-press'].weight <= ((press.load || []).length ? 100 : 110));
 });
 test('plan data is complete and shared ids agree', () => {
   const seen = {};
