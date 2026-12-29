@@ -19,6 +19,22 @@ export const monday = (date) => addDays(date, -((parse(date).getDay() + 6) % 7))
 export const allExercises = () => WEEK.flatMap((k) => (PLAN[k].blocks || []).flatMap((b) => b.items));
 export const findExercise = (id) => allExercises().find((e) => e.id === id);
 
+// The week while classes and climbing are paused: same training, without the club sessions.
+const PAUSED = Object.fromEntries(WEEK.map((k) => {
+  const { doneBy, ...d } = PLAN[k];
+  const extras = (d.extras || []).filter((x) => !x.club);
+  const same = extras.length === (d.extras || []).length;
+  return [k, {
+    ...d,
+    ...(same && doneBy && { doneBy }),
+    name: d.pausedName || d.name,
+    extras,
+    ...(d.blocks && { blocks: d.blocks.map((b) => (b.pausedNote ? { ...b, note: b.pausedNote } : b)) }),
+  }];
+}));
+export const paused = (state, date) => !!state.settings.classesFrom && date < state.settings.classesFrom;
+export const dayPlan = (state, date, key = dayKey(date)) => (paused(state, date) ? PAUSED : PLAN)[key];
+
 // Week 5 of every 5 is light.
 export function planWeek(startDate, date) {
   const weeks = Math.round((parse(monday(date)) - parse(monday(startDate || date))) / (7 * 864e5));

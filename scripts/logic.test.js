@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cleanReview } from '../lib/coach.js';
 import { PLAN } from '../public/plan.js';
-import { WEEK, allExercises, dayKey, findExercise, history, monday, painBlock, planWeek, ruleReview, seconds, target } from '../public/logic.js';
+import { WEEK, allExercises, dayKey, dayPlan, findExercise, history, monday, painBlock, planWeek, ruleReview, seconds, target } from '../public/logic.js';
 
 const day = (id, sets, more = {}) => ({ ex: { [id]: { sets: sets.map(([w, r]) => ({ w, r, done: true })), ...more } } });
 const state = (sessions, coach = {}) => ({ settings: { startDate: '2027-01-04', unit: 'lb' }, sessions, coach: { targets: {}, ...coach } });
@@ -69,6 +69,20 @@ test('a review from Claude is checked and clamped', () => {
   assert.throws(() => cleanReview({ ...good, targets: [{ id: 'nope', sets: 1, lo: 1, hi: 2 }] }, s, '2027-01-04'), /Unknown/);
   s.sessions['2027-01-04'].checkin = { pain: { shoulders: 5, elbows: 5 } };
   assert.ok(cleanReview(good, s, '2027-01-04').targets['incline-press'].weight <= ((press.load || []).length ? 100 : 110));
+});
+test('classes and climbing stay out until their start date', () => {
+  const s = state({});
+  s.settings.classesFrom = '2027-01-11';
+  const names = (d) => (dayPlan(s, d).extras || []).map((x) => x.id);
+  assert.deepEqual(names('2027-01-04'), []);
+  assert.deepEqual(names('2027-01-06'), ['bike']);
+  assert.equal(dayPlan(s, '2027-01-06').name, 'Bike');
+  assert.equal(dayPlan(s, '2027-01-09').name, 'Hangs');
+  assert.equal(dayPlan(s, '2027-01-09').blocks.length, 1);
+  assert.deepEqual(names('2027-01-11'), ['gi']);
+  assert.deepEqual(names('2027-01-16'), ['climb']);
+  delete s.settings.classesFrom;
+  assert.deepEqual(names('2027-01-04'), ['gi']);
 });
 test('plan data is complete and shared ids agree', () => {
   const seen = {};

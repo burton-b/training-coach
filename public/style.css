@@ -123,3 +123,12 @@ input[type=range] { padding: 0; border: 0; background: none; min-height: 40px; a
 #toast.show { transform: translate(-50%, 0); }
 .gate { padding-top: 14vh; } .gate form { display: grid; gap: 14px; margin-top: 22px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Did you train today? */
+.ask p { margin: 0; }
+.ask .row p { flex: 1; }
+.yesno { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.yesno button { min-height: 48px; border-radius: 10px; border: 0; background: var(--line); color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.yesno button[aria-pressed="true"], .ask .chips button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.ask .chips { flex-wrap: wrap; }
+.ask .chips button { flex: 0 1 auto; }

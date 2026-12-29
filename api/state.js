@@ -24,9 +24,11 @@ export async function PUT(request) {
       else if (typeof session === 'object') state.sessions[date] = session;
     }
     if (input.settings && typeof input.settings === 'object') {
-      const { unit, startDate, about } = input.settings;
+      const { unit, startDate, classesFrom, about } = input.settings;
       if (unit === 'lb' || unit === 'kg') state.settings.unit = unit;
       if (DATE.test(startDate)) state.settings.startDate = startDate;
+      if (DATE.test(classesFrom)) state.settings.classesFrom = classesFrom;
+      else if (classesFrom === '') delete state.settings.classesFrom;
       if (typeof about === 'string') state.settings.about = about.slice(0, 6000);
     }
     return state;

@@ -1,7 +1,7 @@
 import { GUIDE, PLAN } from './plan.js';
 import {
-  WEEK, addDays, allExercises, blockedBy, dayKey, doneSets, e1rm, findExercise, history, iso, liftName,
-  minutes, monday, painBlock, parse, planWeek, plannedSets, seconds, target, weeklySets,
+  WEEK, addDays, allExercises, blockedBy, dayPlan, doneSets, e1rm, findExercise, history, iso, liftName,
+  minutes, monday, painBlock, parse, paused, planWeek, plannedSets, seconds, target, weeklySets,
 } from './logic.js';
 
 const $ = (s) => document.querySelector(s);
@@ -111,7 +111,11 @@ function toast(text) {
 /* ---------- Session helpers ---------- */
 const session = () => S.sessions[date] || {};
 const edit = () => (S.sessions[date] ??= {});
-const planDay = (d = date) => PLAN[S.sessions[d]?.day || dayKey(d)];
+const planDay = (d = date) => dayPlan(S, d, S.sessions[d]?.day);
+const anySets = (s) => Object.values(s?.ex || {}).some((e) => doneSets(e).length) || Object.values(s?.extras || {}).some((e) => e.done);
+// Yes or no for a day: what he answered, or what the log already shows.
+const trained = (s) => (s?.finishedAt || anySets(s) ? 'yes' : s?.trained);
+const didIt = (s) => !!s?.finishedAt || s?.trained === 'yes';
 const entryOf = (id) => session().ex?.[id];
 function editEntry(id) {
   const s = edit();
@@ -191,7 +195,7 @@ function weekBar() {
     const d = addDays(first, i);
     const s = S.sessions[d];
     const p = planDay(d);
-    return `<button class="plate ${s?.finishedAt ? 'done' : ''} ${d === date ? 'on' : ''}" data-color="${p.color}" style="--h:${p.plate}px" data-act="date" data-v="${d}" aria-label="${nice(d)}: ${esc(p.name)}${s?.finishedAt ? ', done' : ''}" ${d === date ? 'aria-current="date"' : ''}><i>${s?.finishedAt ? '&#10003;' : k[0].toUpperCase()}</i></button>`;
+    return `<button class="plate ${didIt(s) ? 'done' : ''} ${d === date ? 'on' : ''}" data-color="${p.color}" style="--h:${p.plate}px" data-act="date" data-v="${d}" aria-label="${nice(d)}: ${esc(p.name)}${didIt(s) ? ', done' : trained(s) === 'no' ? ', missed' : ''}" ${d === date ? 'aria-current="date"' : ''}><i>${didIt(s) ? '&#10003;' : trained(s) === 'no' ? '&ndash;' : k[0].toUpperCase()}</i></button>`;
   }).join('')}</div>`;
 }
 
@@ -226,6 +230,22 @@ function readiness() {
     return `<section class="card"><h3>Hold the weights today</h3><p>Low sleep or energy. Match last time and leave one extra rep in the tank.</p></section>`;
   }
   return '';
+}
+
+const REASONS = ['Travelling', 'No gym', 'Busy', 'Tired', 'Sick', 'Sore or hurt', 'Other'];
+function askTrained(day) {
+  const s = session();
+  if (date > today || (!day.blocks?.length && !day.extras?.length && !s.trained)) return '';
+  if (s.finishedAt || anySets(s)) return '';
+  const when = date === today ? 'today' : `on ${nice(date, { weekday: 'long' })}`;
+  if (s.trained === 'yes') return `<section class="card ask"><div class="row between"><p>You trained ${when}. Log your sets below, then press Finish.</p><button class="link" data-act="retrain">Change</button></div></section>`;
+  if (s.trained === 'no' && s.missedAt) return `<section class="card ask"><div class="row between"><h3>No training ${when}</h3><button class="link" data-act="retrain">Change</button></div><p>${esc([s.why, s.reason].filter(Boolean).join('. ') || 'No reason given.')}</p></section>`;
+  return `<section class="card ask"><h3>Did you train ${when}?</h3>
+    <div class="yesno"><button data-act="trained" data-v="yes" aria-pressed="false">Yes</button><button data-act="trained" data-v="no" aria-pressed="${s.trained === 'no'}">No</button></div>
+    ${s.trained === 'no' ? `<div class="field">What got in the way?<div class="chips" role="group">${REASONS.map((r) => `<button data-act="why" data-v="${r}" aria-pressed="${s.why === r}">${r}</button>`).join('')}</div></div>
+    ${s.why === 'Sore or hurt' ? '<p class="small">Rate the pain in Check in below too, so the next session goes easy on it.</p>' : ''}
+    <div class="field"><label>Reason<textarea data-in="reason" rows="3" placeholder="What happened, and when you can train next">${esc(s.reason)}</textarea></label></div>
+    <div class="field"><button class="btn main" data-act="missed">Save reason</button></div>` : ''}</section>`;
 }
 
 function setRows(ex, p) {
@@ -323,26 +343,28 @@ function todayView() {
   const sets = items().map(plan);
   const total = sets.reduce((n, p) => n + p.count, 0);
   const done = sets.reduce((n, p) => n + p.done, 0);
-  const next = !s.finishedAt && nextUp();
+  const missed = trained(s) === 'no';
+  const next = !s.finishedAt && !missed && nextUp();
   return `<div data-color="${day.color}">
     <div class="row between small dim"><span>${date === today ? 'Today, ' : ''}${nice(date)}</span><span id="sync">${sync}</span></div>
     ${weekBar()}
     <h1>${esc(day.name)}</h1>
-    <p class="facts">Week ${week.n}${week.light ? ', light' : ''}${mins ? `<span>${done && done < total ? `${minutes(leftTime())} min left` : `${mins} min`}</span><span>${done}/${total} sets</span>` : ''}${by && !done ? `<span>Start by ${by}</span>` : ''}</p>
-    ${total ? `<div class="track day"><i style="width:${(done / total) * 100}%"></i></div>` : ''}
+    <p class="facts">Week ${week.n}${week.light ? ', light' : ''}${mins && !missed ? `<span>${done && done < total ? `${minutes(leftTime())} min left` : `${mins} min`}</span><span>${done}/${total} sets</span>` : ''}${by && !done && !missed ? `<span>Start by ${by}</span>` : ''}</p>
+    ${total && !missed ? `<div class="track day"><i style="width:${(done / total) * 100}%"></i></div>` : ''}
     ${day.note ? `<p class="why">${esc(day.note)}</p>` : ''}
+    ${askTrained(day)}
     ${next ? `<button class="btn main go" data-act="next">${done ? 'Continue' : 'Start'}: ${esc(plan(next).name)}</button>` : ''}
     ${readiness()}
     ${coachPanel(s)}
     ${checkin()}
-    ${blocks().map(section).join('')}
+    ${missed ? '' : `${blocks().map(section).join('')}
     ${extrasSection(day)}
     <details class="sec" ${panel('finish')}><summary>${ring(s.finishedAt ? 1 : 0, 1)}<span class="name"><h2>Finish</h2><span class="meta">${s.finishedAt ? `Saved${s.effort ? `, effort ${s.effort}/10` : ''}` : 'Rate it and get your next step'}</span></span></summary><div class="body">
       <div>How hard was it overall?${scale('effort', s.effort, 1, 10, 'Easy', 'All out')}</div>
       <div class="field"><label>How did it feel?<textarea data-in="feel" placeholder="Energy, technique, anything sore, how rolling went">${esc(s.feel)}</textarea></label></div>
       <div class="field"><button class="btn main" data-act="finish" ${busy ? 'disabled' : ''}>${busy ? 'Saving' : s.finishedAt ? 'Save changes' : 'Finish and get my next step'}</button></div></div></details>
-    <div class="chips"><button data-act="custom">Add exercise</button><button data-act="change-day" aria-expanded="${pickingDay}">Do a different day</button></div>
-    ${pickingDay ? `<div class="card">${WEEK.map((k) => `<button class="log" data-act="set-day" data-v="${k}">${esc(PLAN[k].name)}</button>`).join('')}</div>` : ''}
+    <div class="chips"><button data-act="custom">Add exercise</button><button data-act="change-day" aria-expanded="${pickingDay}">Do a different day</button></div>`}
+    ${pickingDay && !missed ? `<div class="card">${WEEK.map((k) => `<button class="log" data-act="set-day" data-v="${k}">${esc(dayPlan(S, date, k).name)}</button>`).join('')}</div>` : ''}
   </div>`;
 }
 
@@ -355,7 +377,7 @@ function reviewBody(c) {
 }
 
 function planView() {
-  return `<h1>The week</h1>${WEEK.map((k) => {
+  return `<h1>The week</h1>${paused(S, today) ? `<p class="why">Jiu-jitsu and climbing start ${nice(S.settings.classesFrom)}. Until then they are left out of each day.</p>` : ''}${WEEK.map((k) => {
     const d = PLAN[k];
     const list = (d.blocks || []).flatMap((b) => b.items);
     const secs = list.reduce((n, e) => n + seconds(e), 0);
@@ -401,9 +423,9 @@ function chart(ex) {
 }
 
 function progressView() {
-  const dates = Object.keys(S.sessions).sort().reverse();
+  const dates = Object.keys(S.sessions).filter((d) => d <= today).sort().reverse();
   const from = monday(today);
-  const done = dates.filter((d) => S.sessions[d].finishedAt);
+  const done = dates.filter((d) => didIt(S.sessions[d]));
   const lifts = allExercises().filter((e, i, a) => a.findIndex((x) => x.id === e.id) === i);
   const logged = lifts.filter((e) => history(S, e.id, e.name).length);
   const pick = lifts.find((e) => e.id === chartId) || logged.sort((a, b) => history(S, b.id, b.name).length - history(S, a.id, a.name).length)[0] || lifts[0];
@@ -414,7 +436,7 @@ function progressView() {
     <div class="stats"><div><b>${done.filter((d) => d >= from).length}</b>sessions this week</div><div><b>${done.length}</b>sessions in total</div><div><b>${Object.values(week).reduce((a, b) => a + b, 0)}</b>sets this week</div></div>
     <h2>One lift over time</h2><section class="card"><label>Exercise<select data-act-change="chart">${lifts.map((e) => `<option value="${e.id}" ${e === pick ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</select></label><div class="field">${chart(pick)}</div></section>
     <h2>Sets this week</h2><section class="card"><p class="small dim">Done out of planned, counting each lift once for its main muscle.</p>${Object.entries(goal).map(([m, g]) => `<div class="muscle"><span>${esc(m)}</span><div class="track"><i style="width:${((week[m] || 0) / max) * 100}%"></i></div><span>${week[m] || 0}/${g}</span></div>`).join('')}</section>
-    <h2>Past sessions</h2>${dates.length ? dates.slice(0, 60).map((d) => { const s = S.sessions[d]; const n = Object.values(s.ex || {}).reduce((k, e) => k + doneSets(e).length, 0); return `<button class="log" data-act="date" data-v="${d}"><b>${esc(planDay(d).name)}</b><br><span class="dim small">${nice(d)}${n ? `, ${n} sets` : ''}${s.minutes ? `, ${s.minutes} min` : ''}${s.effort ? `, effort ${s.effort}/10` : ''}</span>${s.feel ? `<br><span class="small">${esc(s.feel.slice(0, 120))}</span>` : ''}</button>`; }).join('') : '<p class="dim">Finish a session and it shows up here.</p>'}`;
+    <h2>Past sessions</h2>${dates.length ? dates.slice(0, 60).map((d) => { const s = S.sessions[d]; const n = Object.values(s.ex || {}).reduce((k, e) => k + doneSets(e).length, 0); return `<button class="log" data-act="date" data-v="${d}"><b>${esc(planDay(d).name)}</b><br><span class="dim small">${nice(d)}${n ? `, ${n} sets` : ''}${s.minutes ? `, ${s.minutes} min` : ''}${s.effort ? `, effort ${s.effort}/10` : ''}</span>${trained(s) === 'no' ? `<br><span class="small">Missed${s.why || s.reason ? `: ${esc([s.why, s.reason].filter(Boolean).join('. ').slice(0, 120))}` : ''}</span>` : ''}${s.feel ? `<br><span class="small">${esc(s.feel.slice(0, 120))}</span>` : ''}</button>`; }).join('') : '<p class="dim">Finish a session and it shows up here.</p>'}`;
 }
 
 function coachView() {
@@ -426,6 +448,7 @@ function coachView() {
       <div class="chips"><button data-act="copy">Copy my log</button></div></section>
     <details class="sec"><summary><span class="name"><h2>Settings</h2><span class="meta">Units, about you, backup, sign out</span></span></summary><div class="body"><div class="two"><label>Unit<select data-setting="unit"><option ${unit() === 'lb' ? 'selected' : ''}>lb</option><option ${unit() === 'kg' ? 'selected' : ''}>kg</option></select></label>
       <label>Week 1 started<input type="date" data-setting="startDate" value="${esc(S.settings.startDate)}"></label></div>
+      <div class="field"><label>Jiu-jitsu and climbing start<input type="date" data-setting="classesFrom" value="${esc(S.settings.classesFrom)}"></label><p class="small dim">Left out of your days before this date. Clear it to show them always.</p></div>
       <div class="field"><label>What the coach should know about you<textarea data-setting="about" rows="7" placeholder="Goals, injuries, pull-up numbers, bodyweight, class times">${esc(S.settings.about)}</textarea></label></div>
       <div class="tools"><button class="link" data-act="download">Download backup</button><button class="link" data-act="logout">Sign out</button></div></div></details></div>`;
 }
@@ -525,11 +548,20 @@ const act = {
     open.delete(`e:${id}`);
     const next = nextUp(id);
     const from = blockOf(id);
-    if (!next || blockOf(next.id) !== from) open.delete(`b:${from.name}`);
+    if (!next || blockOf(next.id).name !== from.name) open.delete(`b:${from.name}`);
     if (next) show(next.id); else open.add(planDay().extras?.length ? 'extras' : 'finish');
     refresh();
     if (next) reveal(next.id);
   },
+  trained: ({ v }) => {
+    const s = edit();
+    s.trained = v;
+    if (v === 'yes') { delete s.why; delete s.reason; }
+    changed(); refresh();
+  },
+  why: ({ v }) => { const s = edit(); if (s.why === v) delete s.why; else s.why = v; if (s.why === 'Sore or hurt') open.add('checkin'); changed(); refresh(); },
+  missed: () => { edit().missedAt = Date.now(); changed(); push(); refresh(); scrollTo(0, 0); toast('Saved. Claude will see it at your next review.'); },
+  retrain: () => { const s = edit(); delete s.trained; delete s.missedAt; changed(); refresh(); },
   next: () => { const ex = nextUp(); show(ex.id); refresh(); reveal(ex.id); },
   how: ({ id }) => { const k = `h:${id}`; if (!open.delete(k)) open.add(k); refresh(); },
   'add-set': ({ id }) => { const n = plan(items().find((e) => e.id === id)).count; const e = editEntry(id); while (e.sets.length <= n) e.sets.push({}); changed(); refresh(); },

@@ -29,31 +29,31 @@ const calf = () => lift('calf-raise', 'Standing calf raise', 'Calves', 2, 8, 12,
 const hangs = () => lift('hangs', 'Finger hangs', 'Fingers', 5, 10, 10, { kind: 'hang', unit: 'sec', bw: true, rest: 120, secs: 12, setup: 420, step: 2.5, load: ['grip', 'elbow'], effort: 'Keep a few seconds in reserve on every hang.', cue: 'Edge about one finger pad deep (18 to 22 mm). Sets 1 to 3 half crimp, sets 4 and 5 open hand. Add weight only when all 5 are clean and pain-free.' });
 const oneArm = () => big('one-arm', 'Assisted one-arm pull-up', 'Lats', 3, 2, 4, { uni: true, assist: true, secs: 15, rest: 150, setup: 180, load: ['grip', 'elbow', 'shoulder'], cue: 'Free hand on a strap or band. Log how much help you used. When both arms get 3 sets of 4, use less help. Log the weaker arm.' });
 
-const gi = { id: 'gi', name: 'Gi class', time: 'evening', fields: [['minutes', 'Minutes'], ['rounds', 'Rounds']], guide: () => 'One round with light grips and slow, steady breathing. Gi grips count as finger work.' };
+const gi = { id: 'gi', name: 'Gi class', club: true, time: 'evening', fields: [['minutes', 'Minutes'], ['rounds', 'Rounds']], guide: () => 'One round with light grips and slow, steady breathing. Gi grips count as finger work.' };
 const openMat = {
-  id: 'open-mat', name: 'Open mat', time: 'evening', fields: [['rounds', 'Rounds'], ['faded', 'Round your pace dropped']],
+  id: 'open-mat', name: 'Open mat', club: true, time: 'evening', fields: [['rounds', 'Rounds'], ['faded', 'Round your pace dropped']],
   guide: (w) => (w % 5 === 0 ? '3 easy rounds.' : w <= 2 ? '3 to 4 rounds at about 60 to 70% effort.' : w <= 4 ? '4 to 5 rounds, 1 of them hard.' : w <= 8 ? '5 to 6 rounds, every second one hard.' : '6 or more rounds, 3 of them hard.'),
 };
 const bike = {
   id: 'bike', name: 'Bike', time: 'around midday', fields: [['minutes', 'Minutes'], ['heart', 'Average heart rate']],
   guide: (w) => (w % 5 === 0 ? '20 min easy.' : w <= 2 ? '25 min easy. You should be able to talk.' : w <= 4 ? '30 min easy. You should be able to talk.' : `5 min easy, ${w <= 8 ? 8 : 10} x 1 min hard with 1 min easy between, 5 min easy.`),
 };
-const climb = { id: 'climb', name: 'Climbing', fields: [['minutes', 'Minutes'], ['grade', 'Hardest grade (V)']], guide: () => 'Stop while your fingers still feel strong.' };
+const climb = { id: 'climb', name: 'Climbing', club: true, fields: [['minutes', 'Minutes'], ['grade', 'Hardest grade (V)']], guide: () => 'Stop while your fingers still feel strong.' };
 
 export const PLAN = {
   mon: { name: 'Anterior A', color: 'red', plate: 88, doneBy: '16:00', extras: [gi], blocks: [
     { name: 'Lifting', items: [incline(), big('dip', 'Weighted dip', 'Chest', 3, 5, 8, { bw: true, load: ['shoulder', 'elbow'], cue: 'Lean forward, elbows slightly out, go to a depth your shoulders like.', alts: ['Decline machine press'] }), squat(), legExt(), lateral(), overhead(), crossbody(), adductor(), crunch()] }] },
   tue: { name: 'Hangs, one-arm and Posterior A', color: 'blue', plate: 80, blocks: [
-    { name: 'Fingers', note: 'Skip these if your fingers are stiff from Monday\u2019s gi grips.', items: [hangs()] },
+    { name: 'Fingers', pausedNote: 'Skip these if your fingers are stiff.', note: 'Skip these if your fingers are stiff from Monday\u2019s gi grips.', items: [hangs()] },
     { name: 'One-arm pull-up', items: [oneArm()] },
     { name: 'Lifting', items: [big('pull-up', 'Weighted pull-up', 'Lats', 2, 3, 5, { bw: true, load: ['grip', 'elbow'], cue: 'Dead hang to chin over the bar. No swing.' }), row(), hinge(), legCurl(), rear(), lift('incline-curl', 'Incline curl', 'Biceps', 2, 8, 12, { step: 2.5, load: ['elbow'], cue: 'Lie back on an incline bench so your arms hang behind your body. Keep the elbows there.', alts: ['Cable curl, arm behind you'] }), calf()] }] },
-  wed: { name: 'Bike and gi class', color: 'green', plate: 58, extras: [bike, gi], note: 'No lifting today.' },
+  wed: { name: 'Bike and gi class', pausedName: 'Bike', color: 'green', plate: 58, extras: [bike, gi], note: 'No lifting today.' },
   thu: { name: 'One-arm and Posterior B', color: 'blue', plate: 80, blocks: [
     { name: 'One-arm pull-up', items: [oneArm()] },
     { name: 'Lifting', items: [narrowRow(), flap(), hinge(), legCurl(), rear(), lift('preacher-curl', 'Preacher hammer curl', 'Biceps', 2, 8, 12, { part: 'Brachialis and brachioradialis', step: 2.5, load: ['elbow', 'grip'], cue: 'Upper arm on the pad, thumbs up. Palm down hits the forearm side harder but is rougher on elbows after hangs or gi.', alts: ['Reverse curl', 'Hammer curl'] }), calf()] }] },
   fri: { name: 'Anterior B', color: 'red', plate: 88, doneBy: '16:00', extras: [openMat], blocks: [
     { name: 'Lifting', items: [incline(), lift('pec-fly', 'Pec fly', 'Chest', 3, 8, 12, { load: ['shoulder'], cue: 'Hug a barrel. Open until you feel a stretch, not a pinch.' }), big('shoulder-press', 'Shoulder press', 'Front delts', 1, 5, 8, { load: ['shoulder'], cue: 'Machine, elbows slightly forward.' }), squat(), legExt(), lateral(), jm(), underhand(), katana(), adductor(), crunch()] }] },
-  sat: { name: 'Hangs and climbing', color: 'yellow', plate: 66, extras: [climb], blocks: [{ name: 'Fingers', note: 'Do these before climbing. Skip them if your fingers are stiff.', items: [hangs()] }] },
+  sat: { name: 'Hangs and climbing', pausedName: 'Hangs', color: 'yellow', plate: 66, extras: [climb], blocks: [{ name: 'Fingers', pausedNote: 'Skip them if your fingers are stiff.', note: 'Do these before climbing. Skip them if your fingers are stiff.', items: [hangs()] }] },
   sun: { name: 'Full rest', color: 'white', plate: 44, note: 'Nothing today. Eat, sleep, walk.' },
 };
 
