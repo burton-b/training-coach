@@ -10,7 +10,7 @@ const why = (e) => {
   if (e?.code === 'limit') return 'Daily AI limit reached.';
   if (e?.code === 'budget') return 'The free AI allowance is used up for now, so the AI is paused and nothing is charged.';
   if (/customer_verification_required/.test(e?.message)) return 'The AI coach is off until a card is added under AI Gateway on Vercel.';
-  if (e?.status === 402 || e?.status === 403) return 'The AI coach has no credits or model access on Vercel.';
+  if (e?.status === 402 || e?.status === 403) return 'Claude is not part of the free Vercel plan, so nothing was charged. Use Copy my log for Claude in Settings instead.';
   if (e?.status === 429) return 'The AI coach is rate limited right now.';
   return 'The AI coach did not answer.';
 };
