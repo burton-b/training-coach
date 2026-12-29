@@ -1,4 +1,5 @@
 import { body, guard, json } from '../lib/auth.js';
+import { setAside } from '../lib/budget.js';
 import { load, update } from '../lib/store.js';
 import { ruleReview } from '../public/logic.js';
 
@@ -7,6 +8,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const why = (e) => {
   if (e?.code === 'limit') return 'Daily AI limit reached.';
+  if (e?.code === 'budget') return 'The free AI allowance is used up for now, so the AI is paused and nothing is charged.';
   if (/customer_verification_required/.test(e?.message)) return 'The AI coach is off until a card is added under AI Gateway on Vercel.';
   if (e?.status === 402 || e?.status === 403) return 'The AI coach has no credits or model access on Vercel.';
   if (e?.status === 429) return 'The AI coach is rate limited right now.';
@@ -22,6 +24,20 @@ async function spend(today) {
   });
 }
 
+const wallet = {
+  async hold(usd) {
+    const id = crypto.randomUUID();
+    await update('state', (s) => {
+      s.coach.spent = setAside(s.coach.spent, { id, t: Date.now(), usd }, Date.now());
+      return s;
+    });
+    return (real) => update('state', (s) => {
+      s.coach.spent = (s.coach.spent || []).map((x) => (x.id === id ? { ...x, usd: real } : x)).filter((x) => x.usd > 0);
+      return s;
+    });
+  },
+};
+
 export async function POST(request) {
   const denied = await guard(request);
   if (denied) return denied;
@@ -36,7 +52,7 @@ export async function POST(request) {
     try {
       await spend(today);
       const { answer } = await import('../lib/coach.js');
-      const { text, model } = await answer(state, input.date, question);
+      const { text, model } = await answer(state, input.date, question, wallet);
       const saved = await update('state', (s) => {
         s.coach.chat = [...(s.coach.chat || []), { date: input.date, q: question, a: text, model }].slice(-30);
         return s;
@@ -54,7 +70,7 @@ export async function POST(request) {
   try {
     await spend(today);
     const { review, safeTargets } = await import('../lib/coach.js');
-    result = { ...(await review(state, input.date)), by: 'ai' };
+    result = { ...(await review(state, input.date, wallet)), by: 'ai' };
     targets = safeTargets(result.targets, state, input.date);
   } catch (e) {
     console.error(e);

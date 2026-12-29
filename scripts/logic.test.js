@@ -1,3 +1,4 @@
+import { LIMIT, MAX_OUTPUT, cost, setAside, total, worstCase } from '../lib/budget.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PLAN } from '../public/plan.js';
@@ -54,6 +55,18 @@ test('pain blocks loading and the rule coach says so', () => {
   const s = state({ '2027-01-05': { checkin: { pain: { fingers: 4 } } } });
   assert.equal(painBlock(s.sessions['2027-01-05']).grip, true);
   assert.equal(ruleReview(s, '2027-01-05').verdict, 'ease');
+});
+test('AI spending stops before the free credit runs out', () => {
+  const now = Date.UTC(2027, 0, 31);
+  const opus = 'anthropic/claude-opus-5.6';
+  const one = worstCase(opus, 40000);
+  let list = [];
+  let calls = 0;
+  try { for (;; calls++) list = setAside(list, { t: now, usd: one }, now); } catch (e) { assert.equal(e.code, 'budget'); }
+  assert.ok(calls > 5 && total(list, now) <= LIMIT);
+  assert.ok(cost(opus, { input_tokens: 20000, output_tokens: MAX_OUTPUT }) <= one);
+  assert.equal(setAside(list, { t: now, usd: one }, now + 32 * 864e5).length, 1);
+  assert.ok(worstCase('someone/unknown-model', 40000) > one);
 });
 test('plan data is complete and shared ids agree', () => {
   const seen = {};
