@@ -3,7 +3,7 @@ import { PLAN } from './plan.js';
 
 export const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 export const WEEK = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
-export const PAIN_LIMIT = 3; // 0-10. At or above this, finger and elbow loading comes out.
+export const PAIN_LIMIT = 3; // 0-10. At or above this, lifts that load the sore spot come out.
 
 const pad = (n) => String(n).padStart(2, '0');
 export const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -111,10 +111,12 @@ export function target(state, ex, date, name = ex.name) {
   return t;
 }
 
-// Reasons to leave grip and elbow work out today, from the check-in.
+// What each load tag is called when it hurts.
+export const AREAS = { grip: 'fingers', elbow: 'elbows', shoulder: 'shoulders', back: 'lower back' };
+// Reasons to leave work out today, from the check-in.
 export function painBlock(session) {
   const p = session?.checkin?.pain || {};
-  return { grip: (p.fingers || 0) >= PAIN_LIMIT, elbow: (p.elbows || 0) >= PAIN_LIMIT, shoulder: (p.shoulders || 0) >= PAIN_LIMIT };
+  return { grip: (p.fingers || 0) >= PAIN_LIMIT, elbow: (p.elbows || 0) >= PAIN_LIMIT, shoulder: (p.shoulders || 0) >= PAIN_LIMIT, back: (p.back || 0) >= PAIN_LIMIT };
 }
 export const blockedBy = (ex, pain) => (ex.load || []).find((l) => pain[l]) || null;
 
@@ -161,7 +163,7 @@ export function ruleReview(state, date) {
     const next = target(state, ex, addDays(date, 1));
     if (/^Every set/.test(next.note)) ups.push(ex.name);
   }
-  const names = { grip: 'fingers', elbow: 'elbows', shoulder: 'shoulders' };
+  const names = AREAS;
   return {
     verdict: hurt.length ? 'ease' : tired ? 'hold' : 'push',
     headline: hurt.length
@@ -169,7 +171,7 @@ export function ruleReview(state, date) {
       : tired ? 'Keep the weights where they are' : ups.length ? 'Add weight next time' : 'Same weights, chase one more rep',
     review: ups.length ? `Every set hit the top of the range on ${ups.join(', ')}.` : 'No lift hit the top of its range on every set yet.',
     next: hurt.length
-      ? 'Leave out the lifts that load the sore spot until it settles. A pop, swelling or lost strength needs a clinician.'
+      ? 'Leave out the lifts that load the sore spot until it settles. A pop, swelling or lost strength needs a clinician, and so does numbness or weakness in a leg.'
       : tired ? 'You came in tired or worked very hard. Do the next session as planned, but add no weight.' : 'Do the next session as planned.',
     focus: [],
     watch: hurt.length ? `Pain at ${PAIN_LIMIT} or more in your ${hurt.map((h) => names[h]).join(' and ')}.` : '',

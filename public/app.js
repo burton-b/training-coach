@@ -1,6 +1,6 @@
 import { GUIDE, PLAN, ROUTINES } from './plan.js';
 import {
-  WEEK, addDays, allExercises, blockedBy, dayPlan, doneSets, e1rm, findExercise, history, iso, liftName,
+  AREAS, WEEK, addDays, allExercises, blockedBy, dayPlan, doneSets, e1rm, findExercise, history, iso, liftName,
   minutes, monday, painBlock, parse, paused, planWeek, plannedSets, seconds, target, weeklySets,
 } from './logic.js';
 
@@ -133,7 +133,7 @@ function plan(ex) {
   const name = liftName(ex, entry);
   const t = target(S, ex, date, name);
   const sore = blockedBy(ex, painBlock(session()));
-  const off = !entry?.force && !doneSets(entry).length && (sore ? `Your ${{ grip: 'fingers', elbow: 'elbows', shoulder: 'shoulders' }[sore]} hurt today, so leave this out.` : t.sets === 0 ? t.note : '');
+  const off = !entry?.force && !doneSets(entry).length && (sore ? `Your ${AREAS[sore]} ${sore === 'back' ? 'hurts' : 'hurt'} today, so leave this out.` : t.sets === 0 ? t.note : '');
   const sets = entry?.force && !t.sets ? ex.sets : t.sets;
   const count = entry?.skip || off ? 0 : partOf(blockOf(ex.id)).did === 'no' ? doneSets(entry).length : Math.max(sets, entry?.sets?.length || 0);
   return { entry, name, t, off, sets, count, done: doneSets(entry).length };
@@ -222,16 +222,17 @@ function checkin() {
     <label>Bodyweight (${unit()})<input type="number" inputmode="decimal" step="0.1" data-in="checkin.weight" value="${esc(c.weight)}"></label></div>
     <div class="field">Energy${scale('checkin.energy', c.energy, 1, 5, 'Flat', 'Great')}</div>
     <div class="field">Muscle soreness${scale('checkin.sore', c.sore, 1, 5, 'None', 'Very sore')}</div>
-    <div class="two">${[['fingers', 'Finger'], ['elbows', 'Elbow'], ['shoulders', 'Shoulder'], ['knees', 'Knee']].map(([k, label]) => `<div class="field"><label><span class="row between"><span>${label} pain</span><output class="num">${pain[k] || 0}</output></span>
+    <div class="two">${[['fingers', 'Finger'], ['elbows', 'Elbow'], ['shoulders', 'Shoulder'], ['knees', 'Knee'], ['back', 'Lower back']].map(([k, label]) => `<div class="field"><label><span class="row between"><span>${label} pain</span><output class="num">${pain[k] || 0}</output></span>
       <input type="range" min="0" max="10" data-pain="${k}" value="${pain[k] || 0}"></label></div>`).join('')}</div>
   </div></details>`;
 }
 
 function readiness() {
   const c = session().checkin || {};
-  const hurt = Object.entries(painBlock(session())).filter(([, v]) => v).map(([k]) => ({ grip: 'fingers', elbow: 'elbows', shoulder: 'shoulders' }[k]));
+  const hurt = Object.entries(painBlock(session())).filter(([, v]) => v).map(([k]) => AREAS[k]);
+  const back = painBlock(session()).back ? ' Leave out any stretch that makes your back or leg feel worse, and the upside-down hang. Get new numbness, tingling or weakness in a leg checked. Go to emergency care for numbness around your groin or trouble with your bladder or bowels.' : '';
   if (hurt.length) {
-    return `<section class="card alert"><h3>Ease off your ${hurt.join(' and ')}</h3><p>Lifts that load ${hurt.length > 1 ? 'them' : 'that area'} are marked to leave out. Get a sudden pop, swelling or lost strength checked by a clinician.</p></section>`;
+    return `<section class="card alert"><h3>Ease off your ${hurt.join(' and ')}</h3><p>Lifts that load ${hurt.length > 1 ? 'them' : 'that area'} are marked to leave out. Get a sudden pop, swelling or lost strength checked by a clinician.${back}</p></section>`;
   }
   if ((c.sleep && c.sleep < 6) || (c.energy && c.energy <= 2)) {
     return `<section class="card"><h3>Hold the weights today</h3><p>Low sleep or energy. Match last time and leave one extra rep in the tank.</p></section>`;

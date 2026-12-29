@@ -90,6 +90,13 @@ test('weak version tags still match on save', () => {
   assert.equal(strong('"abc"'), '"abc"');
   assert.equal(strong(undefined), undefined);
 });
+test('lower back pain pulls the lifts that load it', () => {
+  const pain = painBlock({ checkin: { pain: { back: 3 } } });
+  const out = allExercises().filter((e) => (e.load || []).some((l) => pain[l])).map((e) => e.id);
+  assert.deepEqual([...new Set(out)].sort(), ['crunch', 'hinge', 'squat']);
+  const s = state({ '2027-01-05': { ...day('hinge', [[100, 8], [100, 8]]), checkin: { pain: { back: 4 } } } });
+  assert.match(ruleReview(s, '2027-01-05').headline, /lower back/);
+});
 test('routines have what the checklist needs', () => {
   const { note: _, name: __, ...after } = ROUTINES.after;
   for (const list of [ROUTINES.morning.items, ROUTINES.bed.items, ...Object.values(after)]) {
