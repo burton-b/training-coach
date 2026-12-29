@@ -1,7 +1,7 @@
 import { GUIDE, PLAN } from './plan.js';
 import {
   WEEK, addDays, allExercises, blockedBy, dayKey, doneSets, e1rm, findExercise, history, iso, liftName,
-  minutes, monday, painBlock, parse, planWeek, plannedSets, seconds, stepOf, target, weeklySets,
+  minutes, monday, painBlock, parse, planWeek, plannedSets, seconds, target, weeklySets,
 } from './logic.js';
 
 const $ = (s) => document.querySelector(s);
