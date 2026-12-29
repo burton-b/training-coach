@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cleanReview } from '../lib/coach.js';
+import { strong } from '../lib/store.js';
 import { PLAN } from '../public/plan.js';
 import { WEEK, allExercises, dayKey, dayPlan, findExercise, history, monday, painBlock, planWeek, ruleReview, seconds, target } from '../public/logic.js';
 
@@ -83,6 +84,11 @@ test('classes and climbing stay out until their start date', () => {
   assert.deepEqual(names('2027-01-16'), ['climb']);
   delete s.settings.classesFrom;
   assert.deepEqual(names('2027-01-04'), ['gi']);
+});
+test('weak version tags still match on save', () => {
+  assert.equal(strong('W/"abc"'), '"abc"');
+  assert.equal(strong('"abc"'), '"abc"');
+  assert.equal(strong(undefined), undefined);
 });
 test('plan data is complete and shared ids agree', () => {
   const seen = {};
