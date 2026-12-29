@@ -1,0 +1,14 @@
+{
+  "name": "training-coach",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Phone-first training log with an AI coach that adjusts the next session",
+  "engines": { "node": "24.x" },
+  "scripts": { "dev": "node scripts/dev.js", "test": "node --test scripts/" },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@vercel/blob": "^3.0.1",
+    "@vercel/oidc": "^6.0.8"
+  }
+}
