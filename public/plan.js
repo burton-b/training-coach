@@ -81,7 +81,7 @@ export const ROUTINES = {
     step('figure-four', 'Figure-four hip stretch', '60 s each side', 2, 'On your back, ankle over the other knee, pull that thigh in. Keep your tailbone on the floor.'),
   ], legs: [couch, frog, squatHold] },
   bed: { name: 'Before bed', note: 'Slow and easy. Do the hang first so your blood pressure has time to settle.', items: [
-    step('decompress', 'Upside-down decompression', '2 to 3 \u00d7 1 min', 5, 'Check the bar and both ankle locks every time. Hang loose and breathe, no swinging or twisting. Come up slowly, then sit for a minute before the next one. Never more than 3 minutes in one go. Come down straight away for a headache, blurry vision, eye pain, dizziness, or pain or tingling down a leg.', { warn: 'Skip it with high blood pressure, any eye, heart or circulation problem, a disc injury, an ear infection, or after alcohol or a big meal. Have someone in the house.' }),
+    step('decompress', 'Upside-down decompression', '2 to 3 \u00d7 1 min', 5, 'Check the bar and both ankle locks every time. Hang loose and breathe, no swinging or twisting. The video also shows upside-down crunches: skip those. Come up slowly, then sit for a minute before the next one. Never more than 3 minutes in one go. Come down straight away for a headache, blurry vision, eye pain, dizziness, or pain or tingling down a leg.', { warn: 'Skip it with high blood pressure, any eye, heart or circulation problem, a disc injury, an ear infection, or after alcohol or a big meal. Have someone in the house.' }),
     step('child-rocker', 'Child rocker (GOATA)', '20 slow reps', 1, 'Same as the morning, slower.'),
     step('hamstring', 'Lying hamstring stretch', '60 s each side', 2, 'On your back with a strap or belt around one foot. Raise the leg until you feel a mild pull, knee nearly straight. Ease off if it tingles or shoots down the leg.'),
     step('breathing', 'Slow breathing', '2 min', 2, 'On your back, in for 4 seconds, out for 6. Phone away after this.'),
@@ -89,6 +89,20 @@ export const ROUTINES = {
 };
 
 const pm = (n) => `https://europepmc.org/article/MED/${n}`;
+// A YouTube how-to for every lift and routine step, by id. The tests fail if one is missing.
+export const VIDEOS = {
+  // Lifting
+  'incline-press': 'whaV86_J6HY', squat: 'fE5BWPy7uRc', 'leg-extension': '8mrVVzqj9qk', 'lateral-raise': 'MKe2vF802nc', adductor: 'MLBm7i341Rw', crunch: '0kLWho-pEdQ',
+  'triceps-overhead': 'GzmlxvSFE7A', 'triceps-katana': 'nVv1fZ0eL4E', 'triceps-underhand': 'wVoQMlUEuxM', 'triceps-jm': '6oaUT4GYHkw', 'triceps-crossbody': 'xzs9RTtt5y8',
+  dip: '2i3o0bFZT_s', 'pec-fly': '3jYo5cMU3d4', 'shoulder-press': '3R14MnZbcpw', 'pull-up': 'HuuyDNGrCI8', 'wide-row': 'vD1L2SQ21ak', 'narrow-row': 'Lg_moHoZRMM', 'keenan-flap': 'w6pWZe6NRmo',
+  hinge: '3VXmecChYYM', 'leg-curl': 'Wy1SwoY2aaQ', 'rear-delt': 'URcJcDpvyYg', 'calf-raise': 'SVtg-1loH4c', 'incline-curl': 'HhHHBj3qTJ4', 'preacher-curl': 'NRTIe-GHQVk',
+  hangs: 'OOhN9u9sTzc', 'one-arm': 'XJfl85VGohg',
+  // Morning, after training and before bed
+  walk: 'q3JYT_jKs7Y', 'child-rocker': 'oKWbEqy6GF4', 'toe-rocker': 'rJ7h6-wGl1Y', 'bow-hip': 'ZZ6AXrrYQAM', 'side-rocker': '8K-50XUxDx0', shoulders: 'CLWFwun1BfQ',
+  couch: 'fHKndvWwenc', frog: '6-JQqiI_Plo', 'squat-hold': 'IHApHfNA2Ag', doorway: 'CEQMx4zFwYs', lat: 'Arr07oLSFlg', forearm: 'QiMiia4F7Xg', 'figure-four': 'Xb5gHdYtHnk',
+  decompress: 'IgeUgBeuijs', hamstring: 'Il1L75v6gq0', breathing: 'iPUSygaoEGo',
+};
+
 export const GUIDE = [
   { title: 'Triceps: hitting each head', text: [
     'The leverage view, from TNF and YO: a still upper arm by your side works the long head, and pressing movements like the JM press and dips work the lateral and medial heads.',

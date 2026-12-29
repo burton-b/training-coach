@@ -1,4 +1,4 @@
-import { GUIDE, PLAN, ROUTINES } from './plan.js';
+import { GUIDE, PLAN, ROUTINES, VIDEOS } from './plan.js';
 import {
   AREAS, WEEK, addDays, allExercises, blockedBy, dayPlan, doneSets, e1rm, findExercise, history, iso, liftName,
   minutes, monday, painBlock, parse, paused, planWeek, plannedSets, seconds, target, weeklySets,
@@ -267,6 +267,13 @@ function askDid(at, o, label = 'Did you do this?') {
   return `<div class="did" role="group" aria-label="${esc(label)}"><span>${label}</span><span class="yesno">${['yes', 'no'].map((v) => `<button data-act="did" data-p="${esc(at)}" data-v="${v}" aria-pressed="${o.did === v}">${v === 'yes' ? 'Yes' : 'No'}</button>`).join('')}</span></div>${o.did === 'no' ? `<div class="ask">${reasonBox(at, o)}</div>` : ''}`;
 }
 
+// Opens the how-to video. A swapped or added exercise has no picked video, so it opens a search instead.
+function video(id, name) {
+  const v = id && VIDEOS[id];
+  const url = v ? `https://www.youtube.com/watch?v=${v}` : `https://www.youtube.com/results?search_query=${encodeURIComponent(`${name} exercise how to`)}`;
+  return `<a class="vid" href="${url}" target="_blank" rel="noopener noreferrer" aria-label="${v ? 'Watch' : 'Find'} a video of ${esc(name)}">${v ? 'Video' : 'Find video'}</a>`;
+}
+
 function setRows(ex, p) {
   const sets = p.entry?.sets || [];
   let carry = p.t.weight;
@@ -303,6 +310,7 @@ function exercise(ex) {
     ${p.count ? setRows(ex, p) : ''}
     <div class="chips">${off ? `<button data-act="force" data-id="${id}">Do it anyway</button>` : `
       ${ex.cue && !entry?.swap ? `<button data-act="how" data-id="${id}" aria-expanded="${open.has(`h:${id}`)}">How to</button>` : ''}
+      ${video(!entry?.swap && !ex.custom && id, p.name)}
       ${p.count ? `<button data-act="add-set" data-id="${id}">Add set</button>` : ''}
       ${ex.alts?.length && !p.done ? `<button data-act="swap" data-id="${id}">Swap</button>` : ''}
       ${p.done ? '' : `<button data-act="skip" data-id="${id}">${entry?.skip ? 'Undo skip' : ex.custom ? 'Remove' : 'Skip'}</button>`}
@@ -346,7 +354,7 @@ function routine(key, day) {
     ${no ? '' : list.map((x) => {
       const on = !!r.items?.[x.id];
       const [k, label, usual] = x.field || [];
-      return `<div class="step"><div class="row between"><details ${panel(`s:${key}.${x.id}`)}><summary><span class="name"><h3>${esc(x.name)}</h3><span class="meta">${esc(x.dose)}</span></span></summary><p>${esc(x.cue)}</p>${x.warn ? `<p class="warn">${esc(x.warn)}</p>` : ''}</details>
+      return `<div class="step"><div class="row between"><details ${panel(`s:${key}.${x.id}`)}><summary><span class="name"><h3>${esc(x.name)}</h3><span class="meta">${esc(x.dose)}</span></span></summary><p>${esc(x.cue)}</p><p>${video(x.id, x.name)}</p>${x.warn ? `<p class="warn">${esc(x.warn)}</p>` : ''}</details>
         <button class="tick" data-act="step" data-k="${key}" data-id="${x.id}" aria-pressed="${on}" aria-label="${esc(x.name)} done">&#10003;</button></div>
         ${on && k ? `<label class="field">${label}<input type="number" inputmode="decimal" min="0" data-in="${at}.${k}" value="${esc(r[k] ?? usual)}"></label>` : ''}</div>`;
     }).join('')}</details>`;
@@ -435,10 +443,10 @@ function planView() {
     const list = (d.blocks || []).flatMap((b) => b.items);
     const secs = list.reduce((n, e) => n + seconds(e), 0);
     return `<details class="card coach" data-color="${d.color}"><summary><span><span class="dim small">${nice(addDays(monday(today), WEEK.indexOf(k)), { weekday: 'long' })}${secs ? `, about ${minutes(secs)} min` : ''}</span><h3>${esc(d.name)}</h3></span></summary>
-      ${(d.blocks || []).map((b) => `<h4>${esc(b.name)}</h4><ul class="list">${b.items.map((e) => `<li><div class="row between"><b>${esc(e.name)}</b><span class="goal">${e.sets} \u00d7 ${range(e)}${reps(e)}</span></div><span class="dim small">${esc(e.part || e.muscle)}</span></li>`).join('')}</ul>`).join('')}
+      ${(d.blocks || []).map((b) => `<h4>${esc(b.name)}</h4><ul class="list">${b.items.map((e) => `<li><div class="row between"><b>${esc(e.name)}</b><span class="goal">${e.sets} \u00d7 ${range(e)}${reps(e)}</span></div><div class="row between"><span class="dim small">${esc(e.part || e.muscle)}</span>${video(e.id, e.name)}</div></li>`).join('')}</ul>`).join('')}
       <ul class="list">${(d.extras || []).map((x) => `<li><b>${esc(x.name)}</b> ${esc(x.time || '')}</li>`).join('')}${!list.length && !d.extras ? `<li>${esc(d.note)}</li>` : ''}</ul></details>`;
   }).join('')}
-  <h2>Every day</h2>${[['Morning', ROUTINES.morning.items], ['After pressing days', ROUTINES.after.push], ['After pulling days', ROUTINES.after.pull], ['After the bike', ROUTINES.after.legs], ['Before bed', ROUTINES.bed.items]].map(([name, list]) => `<details class="card"><summary><span><span class="dim small">About ${list.reduce((n, x) => n + x.mins, 0)} min</span><h3>${name}</h3></span></summary><ul class="list">${list.map((x) => `<li><div class="row between"><b>${esc(x.name)}</b><span class="goal">${esc(x.dose)}</span></div>${x.startWeek ? `<span class="dim small">From week ${x.startWeek}</span>` : ''}</li>`).join('')}</ul></details>`).join('')}
+  <h2>Every day</h2>${[['Morning', ROUTINES.morning.items], ['After pressing days', ROUTINES.after.push], ['After pulling days', ROUTINES.after.pull], ['After the bike', ROUTINES.after.legs], ['Before bed', ROUTINES.bed.items]].map(([name, list]) => `<details class="card"><summary><span><span class="dim small">About ${list.reduce((n, x) => n + x.mins, 0)} min</span><h3>${name}</h3></span></summary><ul class="list">${list.map((x) => `<li><div class="row between"><b>${esc(x.name)}</b><span class="goal">${esc(x.dose)}</span></div><div class="row between"><span class="dim small">${x.startWeek ? `From week ${x.startWeek}` : ''}</span>${video(x.id, x.name)}</div></li>`).join('')}</ul></details>`).join('')}
   <h2>Why it is built this way</h2>${GUIDE.map((g) => `<details class="card"><summary><h3>${esc(g.title)}</h3></summary>${g.text.map((t) => `<p>${esc(t)}</p>`).join('')}${(g.links || []).map(([n, u]) => `<p class="small"><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)}</a></p>`).join('')}</details>`).join('')}`;
 }
 

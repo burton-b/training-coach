@@ -149,3 +149,8 @@ input[type=range] { padding: 0; border: 0; background: none; min-height: 40px; a
 .step details p { margin: 6px 0 4px; font-size: 15px; }
 .step .tick { flex: none; width: 52px; }
 .step .warn { border-left: 3px solid var(--red); padding-left: 10px; font-weight: 500; }
+
+/* How-to video links */
+.vid { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; font-weight: 600; font-size: 14px; color: var(--ink); text-decoration: none; }
+.vid::before { content: ''; border: solid transparent; border-width: 5px 0 5px 9px; border-left-color: var(--red); }
+.chips .vid { padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; }

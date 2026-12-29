@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cleanReview } from '../lib/coach.js';
 import { strong } from '../lib/store.js';
-import { PLAN, ROUTINES } from '../public/plan.js';
+import { PLAN, ROUTINES, VIDEOS } from '../public/plan.js';
 import { WEEK, allExercises, dayKey, dayPlan, findExercise, history, monday, painBlock, planWeek, ruleReview, seconds, target } from '../public/logic.js';
 
 const day = (id, sets, more = {}) => ({ ex: { [id]: { sets: sets.map(([w, r]) => ({ w, r, done: true })), ...more } } });
@@ -96,6 +96,12 @@ test('lower back pain pulls the lifts that load it', () => {
   assert.deepEqual([...new Set(out)].sort(), ['crunch', 'hinge', 'squat']);
   const s = state({ '2027-01-05': { ...day('hinge', [[100, 8], [100, 8]]), checkin: { pain: { back: 4 } } } });
   assert.match(ruleReview(s, '2027-01-05').headline, /lower back/);
+});
+test('every exercise and routine step has a how-to video', () => {
+  const { note: _, name: __, ...after } = ROUTINES.after;
+  const ids = new Set([...allExercises(), ...ROUTINES.morning.items, ...ROUTINES.bed.items, ...Object.values(after).flat()].map((x) => x.id));
+  for (const id of ids) assert.match(VIDEOS[id] || '', /^[\w-]{11}$/, `no video for ${id}`);
+  for (const id of Object.keys(VIDEOS)) assert.ok(ids.has(id), `video for unknown exercise ${id}`);
 });
 test('routines have what the checklist needs', () => {
   const { note: _, name: __, ...after } = ROUTINES.after;
