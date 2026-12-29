@@ -1,0 +1,35 @@
+import { body, guard, json } from '../lib/auth.js';
+import { load, update } from '../lib/store.js';
+
+export const EMPTY = { settings: {}, sessions: {}, coach: { targets: {}, log: [], chat: [] } };
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+export async function GET(request) {
+  const denied = await guard(request);
+  if (denied) return denied;
+  return json((await load('state')) || EMPTY);
+}
+
+// Body: { sessions: { "2027-01-04": {...} | null }, settings: {...} }. Only the dates sent are changed.
+export async function PUT(request) {
+  const denied = await guard(request);
+  if (denied) return denied;
+  const input = await body(request);
+  if (!input) return json({ error: 'Bad request' }, 400);
+  await update('state', (current) => {
+    const state = current || structuredClone(EMPTY);
+    for (const [date, session] of Object.entries(input.sessions || {})) {
+      if (!DATE.test(date)) continue;
+      if (session === null) delete state.sessions[date];
+      else if (typeof session === 'object') state.sessions[date] = session;
+    }
+    if (input.settings && typeof input.settings === 'object') {
+      const { unit, startDate, about } = input.settings;
+      if (unit === 'lb' || unit === 'kg') state.settings.unit = unit;
+      if (DATE.test(startDate)) state.settings.startDate = startDate;
+      if (typeof about === 'string') state.settings.about = about.slice(0, 6000);
+    }
+    return state;
+  });
+  return json({ ok: true });
+}
