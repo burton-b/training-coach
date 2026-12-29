@@ -7,6 +7,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const why = (e) => {
   if (e?.code === 'limit') return 'Daily AI limit reached.';
+  if (/customer_verification_required/.test(e?.message)) return 'The AI coach is off until a card is added under AI Gateway on Vercel.';
   if (e?.status === 402 || e?.status === 403) return 'The AI coach has no credits or model access on Vercel.';
   if (e?.status === 429) return 'The AI coach is rate limited right now.';
   return 'The AI coach did not answer.';
