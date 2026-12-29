@@ -50,7 +50,7 @@ const roundTo = (w, step) => Math.round(w / step) * step;
 
 // What to aim for: the coach's target if it is newer than the last time this was done, else double progression.
 export function target(state, ex, date, name = ex.name) {
-  const { light } = planWeek(state.settings.startDate, date);
+  const { light, n: week } = planWeek(state.settings.startDate, date);
   const past = history(state, ex.id, name, date);
   const last = past.at(-1);
   const t = { sets: ex.sets, lo: ex.lo, hi: ex.hi, weight: null, reps: ex.lo, note: '', from: 'plan', last };
@@ -86,6 +86,7 @@ export function target(state, ex, date, name = ex.name) {
     }
   }
 
+  if (week < (ex.startWeek || 1)) return { ...t, sets: 0, from: 'plan', note: `Starts in week ${ex.startWeek}, if your elbows are pain-free.` };
   if (light && t.sets > 0) {
     t.sets = ex.kind === 'hang' ? 0 : Math.max(1, Math.floor(t.sets / 2));
     t.note = ex.kind === 'hang' ? 'Light week: no hangs.' : 'Light week: half the sets, same weight.';

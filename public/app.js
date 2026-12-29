@@ -587,7 +587,7 @@ document.addEventListener('visibilitychange', () => {
 });
 addEventListener('online', push);
 
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js');
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js').catch(() => {});
 if (Object.keys(S.sessions).length) render();
 tickTimer();
 pull();

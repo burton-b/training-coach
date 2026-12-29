@@ -40,6 +40,11 @@ test('light week halves sets and drops hangs', () => {
   assert.equal(target(state({}), press, '2027-02-01').sets, 1);
   assert.equal(target(state({}), findExercise('hangs'), '2027-02-02').sets, 0);
 });
+test('new exercises wait for their start week', () => {
+  const jm = findExercise('triceps-jm');
+  assert.equal(target(state({}), jm, '2027-01-08').sets, 0);
+  assert.equal(target(state({}), jm, '2027-01-22').sets, 2);
+});
 test('a swapped lift keeps its own history', () => {
   const s = state({ '2027-01-04': day('incline-press', [[60, 8]], { swap: 'Incline dumbbell press' }) });
   assert.equal(history(s, 'incline-press', 'Incline press').length, 0);

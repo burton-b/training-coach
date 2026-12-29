@@ -8,16 +8,21 @@ const big = (id, name, muscle, sets, lo, hi, o = {}) => lift(id, name, muscle, s
 
 const incline = () => big('incline-press', 'Incline press', 'Chest', 3, 5, 8, { load: ['shoulder'], cue: 'Machine or Smith at about 30 degrees. Elbows slightly in, lower until you feel the upper chest stretch, then drive up and in.', alts: ['Incline dumbbell press', 'Low-to-high cable press'] });
 const squat = () => big('squat', 'Squat pattern', 'Quads', 2, 4, 6, { step: 10, cue: 'Hack squat or pendulum if you have one. Feet low, knees forward, go as deep as you can control.', alts: ['Smith squat', 'Leg press'] });
-const legExt = () => lift('leg-extension', 'Leg extension', 'Quads', 2, 8, 12, { part: 'Quads, mostly rectus femoris', cue: 'Lean the seat back so your hips are open. Pause for a beat at the top.' });
-const lateral = () => lift('lateral-raise', 'Cable lateral raise', 'Side delts', 3, 10, 15, { uni: true, rest: 60, step: 2.5, load: ['shoulder'], cue: 'Cable at about hand height, crossing in front of you. Lead with the elbow, stop at shoulder height.', alts: ['Dumbbell lateral raise', 'Machine lateral raise'] });
+const legExt = () => lift('leg-extension', 'Leg extension, leaned back', 'Quads', 2, 8, 12, { part: 'Quads, with extra for the rectus femoris', cue: 'Set the seat back so your hips are only bent about 40 degrees. Pause for a beat at the top.' });
+const lateral = () => lift('lateral-raise', 'Lateral raise', 'Side delts', 3, 10, 15, { uni: true, rest: 60, step: 2.5, load: ['shoulder'], cue: 'One arm at a time, cable at about hand height crossing in front of you. Lead with the elbow. Dumbbells grew the side delt just as much, so use either.', alts: ['Dumbbell lateral raise', 'Machine lateral raise'] });
 const adductor = () => lift('adductor', 'Adductor machine', 'Adductors', 1, 8, 12, { cue: 'Open as wide as is comfortable and control the way out.' });
 const crunch = () => lift('crunch', 'Machine crunch', 'Abs', 2, 8, 12, { rest: 90, cue: 'Curl your ribs to your hips. The hips stay still.', alts: ['Cable crunch'] });
-const overhead = () => lift('triceps-overhead', 'Overhead cable extension', 'Triceps', 2, 8, 12, { part: 'Triceps, long head', load: ['elbow'], cue: 'Face away from a low cable, upper arms by your ears. Let the elbows bend fully behind your head, then straighten.', alts: ['Dumbbell overhead extension'] });
-const crossbody = () => lift('triceps-crossbody', 'Cross-body cable extension', 'Triceps', 2, 8, 12, { part: 'Triceps, lateral and medial heads', uni: true, rest: 60, step: 2.5, load: ['elbow'], cue: 'Cable at about shoulder height on the far side, no handle, grip the ball. Upper arm down by your side, straighten across your body.', alts: ['Rope pushdown'] });
+const overhead = () => lift('triceps-overhead', 'Overhead cable extension', 'Triceps', 2, 8, 12, { part: 'Triceps, long head first but good for all three', load: ['elbow'], cue: 'Back to the cable post, hips against it, torso bent over, upper arms by your ears. Let the elbows bend fully, keep the upper arms still, then straighten.', alts: ['Dumbbell overhead extension'] });
+const katana = () => lift('triceps-katana', 'Katana extension', 'Triceps', 2, 10, 15, { part: 'Triceps, long head with the arm overhead', rest: 105, step: 2.5, load: ['elbow', 'shoulder'], cue: 'Two cables near waist height behind you. Cross your arms overhead to grab the opposite cables, elbows a little forward of straight out, then straighten both like drawing swords.', alts: ['Overhead cable extension'] });
+const underhand = () => lift('triceps-underhand', 'Underhand pushdown', 'Triceps', 2, 8, 12, { part: 'Triceps, long head with the arm at your side (TNF and YO\u2019s pick)', load: ['elbow'], cue: 'Palms up, upper arms vertical and still. TNF\u2019s setup: loop straps on your wrists take the load while your hands hold an unattached bar, so the wrists cannot twist.', alts: ['Cross-body cable pushdown', 'Rope pushdown'] });
+const jm = () => big('triceps-jm', 'Smith JM press', 'Triceps', 2, 6, 10, { part: 'Triceps, lateral and medial heads', startWeek: 3, load: ['elbow'], cue: 'Smith or one-arm machine. Halfway between a close-grip bench and a skull crusher: the bar comes toward your throat, elbows bend deeply, then press. Drop it first if your elbows complain.', alts: ['Close-grip Smith press'] });
+const crossbody = () => lift('triceps-crossbody', 'Cross-body cable pushdown', 'Triceps', 2, 8, 12, { part: 'Triceps, long head with the arm at your side', uni: true, rest: 75, step: 2.5, load: ['elbow'], cue: 'High cable on the far side, cuff or bare cable. Upper arm vertical and still, straighten across your body.', alts: ['Rope pushdown'] });
 
-const row = () => big('wide-row', 'Chest-supported wide row', 'Upper back', 2, 6, 10, { load: ['grip'], cue: 'Elbows out at about 60 degrees. Let the shoulder blades spread at the bottom, squeeze them together at the top. Use straps to save your fingers.', alts: ['Seated cable row, wide grip'] });
+const row = () => big('wide-row', 'Chest-supported wide row', 'Upper back', 2, 6, 10, { load: ['grip'], cue: 'Elbows out wide. Let the shoulder blades spread at the bottom, squeeze them together at the top. Use straps to save your fingers.', alts: ['Seated cable row, wide grip'] });
+const narrowRow = () => big('narrow-row', 'Chest-supported narrow row', 'Lats', 2, 6, 10, { part: 'Upper lats and mid-back', load: ['grip'], cue: 'Elbows tucked, pull toward your hips, stop when the elbow passes your torso. Straps on.', alts: ['One-arm cable row'] });
+const flap = () => lift('keenan-flap', 'Keenan flap', 'Lats', 2, 8, 12, { part: 'Lats and teres major, no grip or biceps', uni: true, rest: 75, step: 2.5, load: ['shoulder'], cue: 'Pulley just above head height. Straddle an upright bench set at a right angle to the cable. Cuff just above the elbow, elbow bent 90 degrees. Pull the elbow down to your side without shrugging.', alts: ['Cable pullover'] });
 const hinge = () => big('hinge', 'Hinge', 'Hamstrings', 2, 5, 8, { step: 10, load: ['grip'], cue: 'Romanian deadlift with straps. Soft knees, push the hips back until the hamstrings stop you.', alts: ['45-degree back extension'] });
-const legCurl = () => lift('leg-curl', 'Seated leg curl', 'Hamstrings', 2, 8, 12, { cue: 'Seated beats lying for growth because the hamstring is longer. Lean slightly forward.', alts: ['Lying leg curl'] });
+const legCurl = () => lift('leg-curl', 'Seated leg curl', 'Hamstrings', 2, 8, 12, { cue: 'Seated beat lying for growth in the one trial that compared them. Lean slightly forward.', alts: ['Lying leg curl'] });
 const rear = () => lift('rear-delt', 'Rear delt cable fly', 'Rear delts', 2, 10, 15, { rest: 90, step: 2.5, load: ['shoulder'], cue: 'Cables crossed at shoulder height, no handles. Sweep out, not back.', alts: ['Reverse pec deck'] });
 const calf = () => lift('calf-raise', 'Standing calf raise', 'Calves', 2, 8, 12, { rest: 90, cue: 'Knees straight. Sit in the bottom stretch for a second on every rep.', alts: ['Leg press calf raise'] });
 
@@ -41,17 +46,40 @@ export const PLAN = {
   tue: { name: 'Hangs, one-arm and Posterior A', color: 'blue', plate: 80, blocks: [
     { name: 'Fingers', note: 'Skip these if your fingers are stiff from Monday\u2019s gi grips.', items: [hangs()] },
     { name: 'One-arm pull-up', items: [oneArm()] },
-    { name: 'Lifting', items: [big('pull-up', 'Weighted pull-up', 'Lats', 2, 3, 5, { bw: true, load: ['grip', 'elbow'], cue: 'Dead hang to chin over the bar. No swing.' }), row(), hinge(), legCurl(), rear(), lift('curl', 'Bicep curl', 'Biceps', 2, 8, 12, { step: 2.5, load: ['elbow'], cue: 'Cable behind you or an incline bench, so the arm starts behind your body.' }), calf()] }] },
+    { name: 'Lifting', items: [big('pull-up', 'Weighted pull-up', 'Lats', 2, 3, 5, { bw: true, load: ['grip', 'elbow'], cue: 'Dead hang to chin over the bar. No swing.' }), row(), hinge(), legCurl(), rear(), lift('incline-curl', 'Incline curl', 'Biceps', 2, 8, 12, { step: 2.5, load: ['elbow'], cue: 'Lie back on an incline bench so your arms hang behind your body. Keep the elbows there.', alts: ['Cable curl, arm behind you'] }), calf()] }] },
   wed: { name: 'Bike and gi class', color: 'green', plate: 58, extras: [bike, gi], note: 'No lifting today.' },
   thu: { name: 'One-arm and Posterior B', color: 'blue', plate: 80, blocks: [
     { name: 'One-arm pull-up', items: [oneArm()] },
-    { name: 'Lifting', items: [row(), lift('pullover', 'Cable pullover', 'Lats', 2, 8, 12, { load: ['shoulder'], cue: 'Lean forward, arms nearly straight, pull from overhead to your thighs.', alts: ['Keenan flap'] }), hinge(), legCurl(), rear(), lift('hammer-curl', 'Hammer curl', 'Biceps', 2, 8, 12, { part: 'Brachialis and brachioradialis', step: 2.5, load: ['elbow', 'grip'], cue: 'Thumbs up, elbows still.' }), calf()] }] },
+    { name: 'Lifting', items: [narrowRow(), flap(), hinge(), legCurl(), rear(), lift('preacher-curl', 'Preacher hammer curl', 'Biceps', 2, 8, 12, { part: 'Brachialis and brachioradialis', step: 2.5, load: ['elbow', 'grip'], cue: 'Upper arm on the pad, thumbs up. Palm down hits the forearm side harder but is rougher on elbows after hangs or gi.', alts: ['Reverse curl', 'Hammer curl'] }), calf()] }] },
   fri: { name: 'Anterior B', color: 'red', plate: 88, doneBy: '16:00', extras: [openMat], blocks: [
-    { name: 'Lifting', items: [incline(), lift('pec-fly', 'Pec fly', 'Chest', 3, 8, 12, { load: ['shoulder'], cue: 'Hug a barrel. Open until you feel a stretch, not a pinch.' }), big('shoulder-press', 'Shoulder press', 'Front delts', 1, 5, 8, { load: ['shoulder'], cue: 'Machine, elbows slightly forward.' }), squat(), legExt(), lateral(), overhead(), crossbody(), adductor(), crunch()] }] },
+    { name: 'Lifting', items: [incline(), lift('pec-fly', 'Pec fly', 'Chest', 3, 8, 12, { load: ['shoulder'], cue: 'Hug a barrel. Open until you feel a stretch, not a pinch.' }), big('shoulder-press', 'Shoulder press', 'Front delts', 1, 5, 8, { load: ['shoulder'], cue: 'Machine, elbows slightly forward.' }), squat(), legExt(), lateral(), jm(), underhand(), katana(), adductor(), crunch()] }] },
   sat: { name: 'Hangs and climbing', color: 'yellow', plate: 66, extras: [climb], blocks: [{ name: 'Fingers', note: 'Do these before climbing. Skip them if your fingers are stiff.', items: [hangs()] }] },
   sun: { name: 'Full rest', color: 'white', plate: 44, note: 'Nothing today. Eat, sleep, walk.' },
 };
 
+const pm = (n) => `https://europepmc.org/article/MED/${n}`;
 export const GUIDE = [
-  { title: 'Effort and adding weight', text: ['Big lifts stop 1 to 2 reps short of failure. Smaller lifts go to 0 or 1 short.', 'When every set reaches the top of its range, the app adds the smallest step.', 'Four weeks build and the fifth is light: half the sets and no hangs.'] },
+  { title: 'Triceps: hitting each head', text: [
+    'The leverage view, from TNF and YO: a still upper arm by your side works the long head, and pressing movements like the JM press and dips work the lateral and medial heads.',
+    'The growth data disagrees on one point. In a 12-week MRI trial, overhead extensions beat arm-at-side extensions for every head: long +28.5% against +19.6%, lateral and medial +14.6% against +10.5%.',
+    'So you do both positions. Monday has overhead and cross-body work, with dips covering the lateral and medial heads. Friday has underhand and katana extensions, plus a JM press from week 3 if your elbows feel fine.',
+    'No growth trial was found for cross-body, underhand, katana or JM press on their own. Those picks rest on mechanics and lifters\u2019 experience.'],
+    links: [['Overhead against neutral extension trial', pm(35819335)], ['Bench against lying extension trial', pm(32149887)], ['TNF on triceps', 'https://www.youtube.com/watch?v=5AEI61YHZLg'], ['YO on triceps', 'https://www.youtube.com/watch?v=seEbNR2CmfU']] },
+  { title: 'Science-based claims, checked', text: [
+    'One or two sets per exercise: fine per exercise, weak as a cap for a whole muscle. More weekly sets grow more, with smaller returns each time.',
+    '4 to 8 reps is best: true for strength, not for size. Size is similar across loads when sets go close to failure.',
+    'Stop 0 to 2 reps short: supported for size.',
+    'Long rests: supported. Small benefit above 60 seconds, and 3 minutes beat 1 minute for strength.',
+    'The stretch grows more: overstated as a rule. It holds up for seated leg curls and standing calf raises.',
+    'Neuromechanical matching: a plausible theory, but shown in breathing muscles and it clashes with the overhead triceps result.',
+    'Machines and single-arm cable setups: a fair preference. They grow about as much as free weights and two-arm lifts.'],
+    links: [['Weekly sets', pm(41343037)], ['Load and size', pm(33433148)], ['Distance from failure', pm(38970765)], ['Rest between sets', pm(39205815)], ['Longer muscle lengths', pm(40570881)], ['Neuromechanical matching', pm(30985474)]] },
+  { title: 'Other muscles', text: [
+    'Seated leg curls grew hamstrings more than lying (+14% against +9%).',
+    'Leaning back on leg extensions grew the rectus femoris more. The outer quad did not care.',
+    'Incline curls and preacher curls grow different parts of the arm, so you get one on each pulling day.',
+    'Tuesday\u2019s row is wide for the upper back. Thursday\u2019s is tucked for the lats.',
+    'Keenan flaps replace pullovers. The cuff gives your fingers and elbows a break. Some coaches argue they mainly train the teres major.'],
+    links: [['Seated against lying leg curl', pm(33009197)], ['Leg extension hip angle', pm(39699974)], ['Incline against preacher curl', pm(42829982)], ['Keenan flap setup', 'https://www.youtube.com/watch?v=w6pWZe6NRmo']] },
+  { title: 'Effort and adding weight', text: ['Big lifts stop 1 to 2 reps short of failure. Smaller lifts go to 0 or 1 short.', 'For the first two weeks, keep 2 reps in the tank on triceps work. It is new volume for your elbows.', 'When every set reaches the top of its range, the app adds the smallest step.', 'Four weeks build and the fifth is light: half the sets and no hangs.'] },
 ];
