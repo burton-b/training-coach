@@ -42,7 +42,7 @@ test('days are saved once, and only changes are written', () => {
   assert.ok(!readdirSync(dir).some((f) => f.endsWith('.tmp')));
 });
 test('every day shows, with gaps and rest days told apart', () => {
-  assert.deepEqual(daysOf(loadLog(dir)).map((d) => d.status), ['Yes', 'No', 'No entry', 'No entry', 'Yes', 'No entry', 'Rest day']);
+  assert.deepEqual(daysOf(loadLog(dir)).map((d) => d.status), ['Yes', 'No', 'No entry', 'No entry', 'Yes', 'Rest day', 'No entry']);
   assert.equal(col('Days', 'Why not').at(-2), 'Busy. Work. Did instead: Hiked 2 h');
 });
 test('sets and progress are right', () => {

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { cleanReview } from '../lib/coach.js';
 import { strong } from '../lib/store.js';
 import { PLAN, ROUTINES, VIDEOS } from '../public/plan.js';
-import { WEEK, allExercises, dayKey, dayPlan, findExercise, history, monday, painBlock, planWeek, ruleReview, seconds, target } from '../public/logic.js';
+import { WEEK, allExercises, dayKey, dayPlan, findExercise, history, monday, painBlock, planWeek, plannedSets, ruleReview, seconds, target } from '../public/logic.js';
 
 const day = (id, sets, more = {}) => ({ ex: { [id]: { sets: sets.map(([w, r]) => ({ w, r, done: true })), ...more } } });
 const state = (sessions, coach = {}) => ({ settings: { startDate: '2027-01-04', unit: 'lb' }, sessions, coach: { targets: {}, ...coach } });
@@ -78,10 +78,15 @@ test('classes and climbing stay out until their start date', () => {
   assert.deepEqual(names('2027-01-04'), []);
   assert.deepEqual(names('2027-01-06'), ['bike']);
   assert.equal(dayPlan(s, '2027-01-06').name, 'Bike');
-  assert.equal(dayPlan(s, '2027-01-09').name, 'Hangs');
-  assert.equal(dayPlan(s, '2027-01-09').blocks.length, 1);
+  assert.equal(dayPlan(s, '2027-01-10').name, 'Hangs');
+  assert.equal(dayPlan(s, '2027-01-10').blocks.length, 1);
+  const fingers = (d) => (dayPlan(s, d).blocks || []).some((b) => b.name === 'Fingers');
+  assert.deepEqual(['2027-01-05', '2027-01-10', '2027-01-12', '2027-01-17'].map(fingers), [true, true, false, true]);
+  assert.deepEqual([plannedSets(s, '2027-01-10').Fingers, plannedSets(s, '2027-01-11').Fingers], [10, 5]);
+  assert.ok(!dayPlan(s, '2027-01-16').blocks && !dayPlan(s, '2027-01-16').extras);
   assert.deepEqual(names('2027-01-11'), ['gi']);
-  assert.deepEqual(names('2027-01-16'), ['climb']);
+  assert.deepEqual(names('2027-01-13'), ['bike', 'climb', 'gi']);
+  assert.deepEqual(names('2027-01-17'), ['climb']);
   delete s.settings.classesFrom;
   assert.deepEqual(names('2027-01-04'), ['gi']);
 });
@@ -97,19 +102,19 @@ test('lower back pain pulls the lifts that load it', () => {
   const s = state({ '2027-01-05': { ...day('hinge', [[100, 8], [100, 8]]), checkin: { pain: { back: 4 } } } });
   assert.match(ruleReview(s, '2027-01-05').headline, /lower back/);
 });
+const routineLists = Object.values(ROUTINES).flatMap((r) => Object.values(r).filter(Array.isArray));
 test('every exercise and routine step has a how-to video', () => {
-  const { note: _, name: __, ...after } = ROUTINES.after;
-  const ids = new Set([...allExercises(), ...ROUTINES.morning.items, ...ROUTINES.bed.items, ...Object.values(after).flat()].map((x) => x.id));
+  const ids = new Set([...allExercises(), ...routineLists.flat()].map((x) => x.id));
   for (const id of ids) assert.match(VIDEOS[id] || '', /^[\w-]{11}$/, `no video for ${id}`);
   for (const id of Object.keys(VIDEOS)) assert.ok(ids.has(id), `video for unknown exercise ${id}`);
 });
 test('routines have what the checklist needs', () => {
-  const { note: _, name: __, ...after } = ROUTINES.after;
-  for (const list of [ROUTINES.morning.items, ROUTINES.bed.items, ...Object.values(after)]) {
+  for (const list of routineLists) {
     assert.equal(new Set(list.map((x) => x.id)).size, list.length);
     for (const x of list) assert.ok(x.id && x.name && x.dose && x.cue && x.mins > 0, x.id);
   }
-  for (const k of WEEK) assert.ok(!PLAN[k].after || after[PLAN[k].after], k);
+  for (const k of WEEK) for (const r of ['before', 'after']) assert.ok(!PLAN[k][r] || ROUTINES[r][PLAN[k][r]], `${k} ${r}`);
+  for (const k of WEEK) assert.ok(!PLAN[k].blocks || PLAN[k].before, `${k} has no warm-up`);
 });
 test('plan data is complete and shared ids agree', () => {
   const seen = {};

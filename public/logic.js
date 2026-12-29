@@ -29,11 +29,13 @@ const PAUSED = Object.fromEntries(WEEK.map((k) => {
     ...(same && doneBy && { doneBy }),
     name: d.pausedName || d.name,
     extras,
-    ...(d.blocks && { blocks: d.blocks.map((b) => (b.pausedNote ? { ...b, note: b.pausedNote } : b)) }),
+    ...(d.blocks && { blocks: d.blocks.map((b) => (b.pausedNote !== undefined ? { ...b, note: b.pausedNote } : b)) }),
   }];
 }));
+// The normal week leaves out the blocks that only fill in while climbing is paused.
+export const ACTIVE = Object.fromEntries(WEEK.map((k) => [k, { ...PLAN[k], ...(PLAN[k].blocks && { blocks: PLAN[k].blocks.filter((b) => !b.pausedOnly) }) }]));
 export const paused = (state, date) => !!state.settings.classesFrom && date < state.settings.classesFrom;
-export const dayPlan = (state, date, key = dayKey(date)) => (paused(state, date) ? PAUSED : PLAN)[key];
+export const dayPlan = (state, date, key = dayKey(date)) => (paused(state, date) ? PAUSED : ACTIVE)[key];
 
 // Week 5 of every 5 is light.
 export function planWeek(startDate, date) {
@@ -143,9 +145,9 @@ export function weeklySets(state, date) {
   return out;
 }
 
-export function plannedSets() {
+export function plannedSets(state, date) {
   const out = {};
-  for (const ex of allExercises()) out[ex.muscle] = (out[ex.muscle] || 0) + ex.sets;
+  for (const ex of WEEK.flatMap((k) => (dayPlan(state, date, k).blocks || []).flatMap((b) => b.items))) out[ex.muscle] = (out[ex.muscle] || 0) + ex.sets;
   return out;
 }
 

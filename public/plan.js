@@ -38,23 +38,25 @@ const bike = {
   id: 'bike', name: 'Bike', time: 'around midday', fields: [['minutes', 'Minutes'], ['heart', 'Average heart rate']],
   guide: (w) => (w % 5 === 0 ? '20 min easy.' : w <= 2 ? '25 min easy. You should be able to talk.' : w <= 4 ? '30 min easy. You should be able to talk.' : `5 min easy, ${w <= 8 ? 8 : 10} x 1 min hard with 1 min easy between, 5 min easy.`),
 };
-const climb = { id: 'climb', name: 'Climbing', club: true, fields: [['minutes', 'Minutes'], ['grade', 'Hardest grade (V)']], guide: () => 'Stop while your fingers still feel strong.' };
+const climb = { id: 'climb', name: 'Climbing', club: true, fields: [['minutes', 'Minutes'], ['grade', 'Hardest grade (V)']], guide: (w) => (w % 5 === 0 ? 'Light week: easy climbs only.' : 'Your main climbing day. Stop while your fingers still feel strong.') };
+const climbEasy = { ...climb, time: 'afternoon', guide: () => 'Easy day: good technique on big holds, at least two grades under your best. Finish a couple of hours before class. If three sessions is too much, drop the bike.' };
 
 export const PLAN = {
-  mon: { after: 'push', name: 'Anterior A', color: 'red', plate: 88, doneBy: '16:00', extras: [gi], blocks: [
+  mon: { before: 'push', after: 'push', name: 'Anterior A', color: 'red', plate: 88, doneBy: '16:00', extras: [gi], blocks: [
     { name: 'Lifting', items: [incline(), big('dip', 'Weighted dip', 'Chest', 3, 5, 8, { bw: true, load: ['shoulder', 'elbow'], cue: 'Lean forward, elbows slightly out, go to a depth your shoulders like.', alts: ['Decline machine press'] }), squat(), legExt(), lateral(), overhead(), crossbody(), adductor(), crunch()] }] },
-  tue: { after: 'pull', name: 'Hangs, one-arm and Posterior A', color: 'blue', plate: 80, blocks: [
-    { name: 'Fingers', pausedNote: 'Skip these if your fingers are stiff.', note: 'Skip these if your fingers are stiff from Monday\u2019s gi grips.', items: [hangs()] },
+  tue: { before: 'pull', after: 'pull', name: 'One-arm and Posterior A', pausedName: 'Hangs, one-arm and Posterior A', color: 'blue', plate: 80, blocks: [
+    // Only until climbing starts. After that Wednesday's climb takes this place in the finger budget.
+    { name: 'Fingers', pausedOnly: true, note: 'Skip these if your fingers are stiff.', items: [hangs()] },
     { name: 'One-arm pull-up', items: [oneArm()] },
     { name: 'Lifting', items: [big('pull-up', 'Weighted pull-up', 'Lats', 2, 3, 5, { bw: true, load: ['grip', 'elbow'], cue: 'Dead hang to chin over the bar. No swing.' }), row(), hinge(), legCurl(), rear(), lift('incline-curl', 'Incline curl', 'Biceps', 2, 8, 12, { step: 2.5, load: ['elbow'], cue: 'Lie back on an incline bench so your arms hang behind your body. Keep the elbows there.', alts: ['Cable curl, arm behind you'] }), calf()] }] },
-  wed: { after: 'legs', name: 'Bike and gi class', pausedName: 'Bike', color: 'green', plate: 58, extras: [bike, gi], note: 'No lifting today.' },
-  thu: { after: 'pull', name: 'One-arm and Posterior B', color: 'blue', plate: 80, blocks: [
-    { name: 'One-arm pull-up', items: [oneArm()] },
+  wed: { before: 'wall', after: 'legs', name: 'Bike, easy climb and gi class', pausedName: 'Bike', color: 'green', plate: 58, extras: [bike, climbEasy, gi], note: 'No lifting today.' },
+  thu: { before: 'pull', after: 'pull', name: 'One-arm and Posterior B', color: 'blue', plate: 80, blocks: [
+    { name: 'One-arm pull-up', pausedNote: '', note: 'Skip this if your fingers or elbows are stiff from yesterday\u2019s climb and class.', items: [oneArm()] },
     { name: 'Lifting', items: [narrowRow(), flap(), hinge(), legCurl(), rear(), lift('preacher-curl', 'Preacher hammer curl', 'Biceps', 2, 8, 12, { part: 'Brachialis and brachioradialis', step: 2.5, load: ['elbow', 'grip'], cue: 'Upper arm on the pad, thumbs up. Palm down hits the forearm side harder but is rougher on elbows after hangs or gi.', alts: ['Reverse curl', 'Hammer curl'] }), calf()] }] },
-  fri: { after: 'push', name: 'Anterior B', color: 'red', plate: 88, doneBy: '16:00', extras: [openMat], blocks: [
+  fri: { before: 'push', after: 'push', name: 'Anterior B', color: 'red', plate: 88, doneBy: '16:00', extras: [openMat], blocks: [
     { name: 'Lifting', items: [incline(), lift('pec-fly', 'Pec fly', 'Chest', 3, 8, 12, { load: ['shoulder'], cue: 'Hug a barrel. Open until you feel a stretch, not a pinch.' }), big('shoulder-press', 'Shoulder press', 'Front delts', 1, 5, 8, { load: ['shoulder'], cue: 'Machine, elbows slightly forward.' }), squat(), legExt(), lateral(), jm(), underhand(), katana(), adductor(), crunch()] }] },
-  sat: { after: 'pull', name: 'Hangs and climbing', pausedName: 'Hangs', color: 'yellow', plate: 66, extras: [climb], blocks: [{ name: 'Fingers', pausedNote: 'Skip them if your fingers are stiff.', note: 'Do these before climbing. Skip them if your fingers are stiff.', items: [hangs()] }] },
-  sun: { name: 'Full rest', color: 'white', plate: 44, note: 'Nothing today. Eat, sleep, walk.' },
+  sat: { name: 'Full rest', color: 'white', plate: 44, note: 'Nothing today. Eat, sleep, walk.' },
+  sun: { before: 'climb', after: 'pull', name: 'Hangs and climbing', pausedName: 'Hangs', color: 'yellow', plate: 66, extras: [climb], blocks: [{ name: 'Fingers', pausedNote: 'Skip them if your fingers are stiff.', note: 'Do these before climbing. Skip them if your fingers are stiff.', items: [hangs()] }] },
 };
 
 // Daily routines around the training. mins = rough time for the item. startWeek works as it does for lifts.
@@ -62,7 +64,33 @@ const step = (id, name, dose, mins, cue, o = {}) => ({ id, name, dose, mins, cue
 const couch = step('couch', 'Couch stretch', '2 \u00d7 45 s each side', 3, 'Back shin up a wall or couch, other foot in front. Squeeze the glute of the back leg and stay tall. You should feel the front of the hip, not the lower back.');
 const frog = step('frog', 'Frog stretch', '2 \u00d7 60 s', 2, 'Hands and knees, knees wide, shins parallel. Sit your hips back slowly with a flat back. Back off if the knees or the front of the hips pinch.');
 const squatHold = step('squat-hold', 'Deep squat hold', '45 s', 1, 'Heels down, hold a door frame if you need to. Go only as low as your back stays long, and breathe.', { startWeek: 3 });
+const pullApart = step('pull-apart', 'Band pull-apart', '15 reps', 1, 'Arms straight at shoulder height, pull the band to your chest and return slowly. Use a light band. No band: do 10 slow arm circles each way.');
+const scapPull = step('scap-pull-up', 'Shoulder blade pull-up', '2 \u00d7 5', 1, 'Hang from the bar with straight arms. Pull only your shoulder blades down, pause, let them rise. The elbows never bend. Keep a foot on a box if it feels heavy.');
+const legSwings = step('leg-swings', 'Leg swings', '10 each way, each leg', 1, 'Hold something. Swing forward and back, then side to side, a little higher each time. Move at the hip and keep your lower back still.');
+const fingerRamp = step('finger-ramp', 'Easy finger hangs, feet on the floor', '4 \u00d7 10 s', 2, 'Big edge first, most of your weight on your feet. Take a bit more weight each time, but stop well short of hard. Skip hangs and hard gripping today if a finger hurts.');
+const wall = 'Do this right before you climb. Take your time and build up slowly, because your fingers take the most load.';
+const hangFirst = 'Do this first. Take your time and build up slowly, because your fingers take the most load.';
+const wallWarmUp = (club) => [
+  { ...pullApart, club }, { ...scapPull, club }, { ...legSwings, club: true }, { ...fingerRamp, club },
+  step('easy-climb', 'Easy climbing', '10 min', 10, 'After your hangs, on days you have them. Big holds and easy routes first, then one grade harder at a time. Keep hard crimps and big jumps for when you feel warm. The video shows a full warm-up, so pick what you need.', { club: true }),
+];
 export const ROUTINES = {
+  before: { name: 'Warm-up', names: { wall: 'Climbing warm-up' }, notes: { climb: hangFirst, wall }, note: 'Do this right before you start. After it, build up to your first big lift: about 8 reps at half the weight, 4 at 70%, 2 at 85%. Save long stretches for after.', push: [
+    pullApart,
+    step('scap-push-up', 'Shoulder blade push-up', '10 reps', 1, 'Push-up position, elbows locked. Let your chest sink between your shoulder blades, then push the floor away. Knees down is fine.'),
+    legSwings,
+    step('easy-squat', 'Slow bodyweight squat', '10 reps', 1, 'Three seconds down, stand up normally. Go as low as you can without your lower back rounding.'),
+  ], pull: [
+    pullApart, scapPull, fingerRamp,
+    step('hinge-drill', 'Hip hinge with a stick', '10 reps', 1, 'Hold a broomstick along your back so it touches your head, upper back and tailbone. Push your hips back and keep all three touching. Same shape as your hinge later.'),
+  ], climb: wallWarmUp(false), wall: wallWarmUp(true) },
+  gi: { name: 'Jiu-jitsu warm-up', note: 'Do this before class, on the mat if you can. If your coach runs a full warm-up, do the first two and join in. Start your first round light.', items: [
+    legSwings,
+    step('hip-switch', '90/90 hip switch', '8 each side', 1, 'Sit with both knees bent and your hands on the floor behind you. Turn both knees to one side, then the other. Keep your chest tall and do not slump.'),
+    step('bridge', 'Bridge', '8 each side', 1, 'On your back, feet close to your hips. Drive your hips up and turn over one shoulder. Push from the feet and glutes, not by arching your lower back.'),
+    step('shrimp', 'Shrimp (hip escape)', '10 each side', 1, 'On your back, bridge a little, turn to one side and push your hips away from your feet. Start slowly.'),
+    step('stand-up', 'Technical stand-up', '5 each side', 1, 'One hand and the other foot on the floor, lift your hips, swing the free leg back under you and stand. Keep your other hand up in front.'),
+  ] },
   morning: { name: 'Morning', note: 'Walk first, then the floor. Your back is stiffest right after bed, so keep it flat and save toe touches for later in the day.', items: [
     step('walk', 'Walking pad', '15 min, brisk', 15, 'Fast, but you can still talk. Water first is fine, and so is no food. Eat first if you feel dizzy.', { field: ['minutes', 'Minutes walked', 15] }),
     step('child-rocker', 'Child rocker (GOATA)', '20 slow reps', 1, 'All fours, knees slightly out, big toes together, heels flared out. Keep shins and the tops of your feet on the floor. Rock your hips back toward your heels, chest up, then forward. Go back only as far as your lower back stays flat. Rolled towel under the ankles if they lift.'),
@@ -97,6 +125,9 @@ export const VIDEOS = {
   dip: '2i3o0bFZT_s', 'pec-fly': '3jYo5cMU3d4', 'shoulder-press': '3R14MnZbcpw', 'pull-up': 'HuuyDNGrCI8', 'wide-row': 'vD1L2SQ21ak', 'narrow-row': 'Lg_moHoZRMM', 'keenan-flap': 'w6pWZe6NRmo',
   hinge: '3VXmecChYYM', 'leg-curl': 'Wy1SwoY2aaQ', 'rear-delt': 'URcJcDpvyYg', 'calf-raise': 'SVtg-1loH4c', 'incline-curl': 'HhHHBj3qTJ4', 'preacher-curl': 'NRTIe-GHQVk',
   hangs: 'OOhN9u9sTzc', 'one-arm': 'XJfl85VGohg',
+  // Warm-ups
+  'pull-apart': 'stwYTTPXubo', 'scap-push-up': 'm1x3Q4ALX3o', 'scap-pull-up': 'kCoCVLZvI8E', 'leg-swings': 'RdL35MpuoQs', 'easy-squat': 'P-yaD24bUE8', 'finger-ramp': 'KsWXWtwvvlA',
+  'hinge-drill': '45DQiwq4oKk', 'easy-climb': 'Lfiyx_DNl2w', 'hip-switch': 'qq_Z7sAmVrA', bridge: 'Qdn0gNR8PyU', shrimp: 'yiA-UfMxq8s', 'stand-up': 'yC_sSqO4Vx0',
   // Morning, after training and before bed
   walk: 'q3JYT_jKs7Y', 'child-rocker': 'oKWbEqy6GF4', 'toe-rocker': 'rJ7h6-wGl1Y', 'bow-hip': 'ZZ6AXrrYQAM', 'side-rocker': '8K-50XUxDx0', shoulders: 'CLWFwun1BfQ',
   couch: 'fHKndvWwenc', frog: '6-JQqiI_Plo', 'squat-hold': 'IHApHfNA2Ag', doorway: 'CEQMx4zFwYs', lat: 'Arr07oLSFlg', forearm: 'QiMiia4F7Xg', 'figure-four': 'Xb5gHdYtHnk',
@@ -126,6 +157,12 @@ export const GUIDE = [
     'Tuesday\u2019s row is wide for the upper back. Thursday\u2019s is tucked for the lats.',
     'Keenan flaps replace pullovers. The cuff gives your fingers and elbows a break. Some coaches argue they mainly train the teres major.'],
     links: [['Seated against lying leg curl', pm(33009197)], ['Leg extension hip angle', pm(39699974)], ['Incline against preacher curl', pm(42829982)], ['Keenan flap setup', 'https://www.youtube.com/watch?v=w6pWZe6NRmo']] },
+  { title: 'Warming up', text: [
+    'Before training you want to be warm and moving. In a review of 31 upper-body studies, active warm-ups with some load did the most for strength and power.',
+    'Short stretches barely matter, but holding one for over 60 seconds a muscle cost about 4 to 7.5% of strength. That is why the long ones come after.',
+    'That review found no studies on whether an upper-body warm-up prevents injury, and no finished trial turned up for a jiu-jitsu or climbing warm-up. The exercises here are coaching judgment.',
+    'Fingers get their own steps because hangs and climbing load them hard from the first pull.'],
+    links: [['Upper-body warm-up review', pm(25694615)], ['Stretching before training', 'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6895680/']] },
   { title: 'Morning, GOATA and stretching', text: [
     'GOATA came from watching slow-motion video of athletes who rarely got hurt. Its idea is to move with your weight on the back of the body, hips behind the ribs and the inside ankle bone high.',
     'No published study has tested GOATA. The injury claims come from the people who sell it. The rockers are still a gentle way to work ankles, feet and hips, so they earn a few minutes as mobility work.',

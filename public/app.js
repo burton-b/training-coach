@@ -1,6 +1,6 @@
-import { GUIDE, PLAN, ROUTINES, VIDEOS } from './plan.js';
+import { GUIDE, ROUTINES, VIDEOS } from './plan.js';
 import {
-  AREAS, WEEK, addDays, allExercises, blockedBy, dayPlan, doneSets, e1rm, findExercise, history, iso, liftName,
+  ACTIVE, AREAS, WEEK, addDays, allExercises, blockedBy, dayPlan, doneSets, e1rm, findExercise, history, iso, liftName,
   minutes, monday, painBlock, parse, paused, planWeek, plannedSets, seconds, target, weeklySets,
 } from './logic.js';
 
@@ -334,11 +334,11 @@ function section(b) {
     <div class="body">${askDid(`parts.${b.name}`, part)}${b.note && !no ? `<p class="why">${esc(b.note)}</p>` : ''}</div>${no ? '' : b.items.map(exercise).join('')}</details>`;
 }
 
-// Morning, after-training and bedtime routines: a tick for each step, kept apart from the training log.
+// Morning, warm-up, after-training and bedtime routines: a tick for each step, kept apart from the training log.
 function steps(key, day = planDay()) {
   const { n } = planWeek(S.settings.startDate, date);
-  const list = key === 'after' ? ROUTINES.after[day.after] || [] : ROUTINES[key].items;
-  return list.filter((x) => n >= (x.startWeek || 1));
+  const list = ROUTINES[key].items || ROUTINES[key][day[key]] || [];
+  return list.filter((x) => n >= (x.startWeek || 1) && !(x.club && paused(S, date)));
 }
 function routine(key, day) {
   const list = steps(key, day);
@@ -349,8 +349,8 @@ function routine(key, day) {
   const no = r.did === 'no';
   const mins = list.reduce((n, x) => n + x.mins, 0);
   const meta = no ? `Not done${whyText(r) ? `: ${esc(whyText(r))}` : ''}` : done >= list.length ? 'Done' : `${done ? `${done}/${list.length} done` : `${list.length} steps`}, about ${mins} min`;
-  return `<details class="sec" ${panel(`r:${key}`)}><summary>${no ? NO : ring(done, list.length)}<span class="name"><h2>${ROUTINES[key].name}</h2><span class="meta">${meta}</span></span></summary>
-    <div class="body">${askDid(at, r)}${no ? '' : `<p class="why">${esc(ROUTINES[key].note)}</p>`}</div>
+  return `<details class="sec" ${panel(`r:${key}`)}><summary>${no ? NO : ring(done, list.length)}<span class="name"><h2>${ROUTINES[key].names?.[day[key]] || ROUTINES[key].name}</h2><span class="meta">${meta}</span></span></summary>
+    <div class="body">${askDid(at, r)}${no ? '' : `<p class="why">${esc(ROUTINES[key].notes?.[day[key]] || ROUTINES[key].note)}</p>`}</div>
     ${no ? '' : list.map((x) => {
       const on = !!r.items?.[x.id];
       const [k, label, usual] = x.field || [];
@@ -372,7 +372,7 @@ function extrasSection(day) {
   const all = day.extras.map((x) => session().extras?.[x.id] || {});
   const done = all.filter((e) => e.done).length;
   const no = all.every((e) => e.did === 'no');
-  return `<details class="sec" ${panel('extras')}><summary>${no ? NO : ring(done, day.extras.length)}<span class="name"><h2>${day.blocks?.length ? 'After lifting' : 'Do today'}</h2><span class="meta">${no ? `Not done${whyText(all[0]) ? `: ${esc(whyText(all[0]))}` : ''}` : esc(day.extras.map((x) => x.name).join(', '))}</span></span></summary>${day.extras.map(extra).join('')}</details>`;
+  return `<details class="sec" ${panel('extras')}><summary>${no ? NO : ring(done, day.extras.length)}<span class="name"><h2>${!day.blocks?.length ? 'Do today' : day.blocks.some((b) => b.name === 'Lifting') ? 'After lifting' : 'After hangs'}</h2><span class="meta">${no ? `Not done${whyText(all[0]) ? `: ${esc(whyText(all[0]))}` : ''}` : esc(day.extras.map((x) => x.name).join(', '))}</span></span></summary>${day.extras.map(extra).join('')}</details>`;
 }
 
 function coachCard(c, heading) {
@@ -396,7 +396,7 @@ function todayView() {
   const s = session();
   const week = planWeek(S.settings.startDate, date);
   const mins = totalTime() ? minutes(totalTime()) : 0;
-  const by = date === today && !s.finishedAt && startBy(day, mins);
+  const by = date === today && !s.finishedAt && startBy(day, mins && mins + steps('before', day).reduce((n, x) => n + x.mins, 0));
   const sets = items().map(plan);
   const total = sets.reduce((n, p) => n + p.count, 0);
   const done = sets.reduce((n, p) => n + p.done, 0);
@@ -416,7 +416,9 @@ function todayView() {
     ${routine('morning', day)}
     ${checkin()}
     ${missed ? routine('bed', day) : ''}
-    ${missed ? '' : `${blocks().map(section).join('')}
+    ${missed ? '' : `${routine('before', day)}
+    ${blocks().map(section).join('')}
+    ${day.extras?.some((x) => x.id === 'gi' || x.id === 'open-mat') ? routine('gi', day) : ''}
     ${extrasSection(day)}
     ${routine('after', day)}
     <details class="sec" ${panel('finish')}><summary>${ring(s.finishedAt ? 1 : 0, 1)}<span class="name"><h2>Finish</h2><span class="meta">${s.finishedAt ? `Saved${s.effort ? `, effort ${s.effort}/10` : ''}` : 'Rate it and get your next step'}</span></span></summary><div class="body">
@@ -438,15 +440,15 @@ function reviewBody(c) {
 }
 
 function planView() {
-  return `<h1>The week</h1>${paused(S, today) ? `<p class="why">Jiu-jitsu and climbing start ${nice(S.settings.classesFrom)}. Until then they are left out of each day.</p>` : ''}${WEEK.map((k) => {
-    const d = PLAN[k];
+  return `<h1>The week</h1>${paused(S, today) ? `<p class="why">Jiu-jitsu and climbing start ${nice(S.settings.classesFrom)}. This is the week from then on. Until then, both are left out and Tuesday starts with finger hangs.</p>` : ''}${WEEK.map((k) => {
+    const d = ACTIVE[k];
     const list = (d.blocks || []).flatMap((b) => b.items);
     const secs = list.reduce((n, e) => n + seconds(e), 0);
     return `<details class="card coach" data-color="${d.color}"><summary><span><span class="dim small">${nice(addDays(monday(today), WEEK.indexOf(k)), { weekday: 'long' })}${secs ? `, about ${minutes(secs)} min` : ''}</span><h3>${esc(d.name)}</h3></span></summary>
       ${(d.blocks || []).map((b) => `<h4>${esc(b.name)}</h4><ul class="list">${b.items.map((e) => `<li><div class="row between"><b>${esc(e.name)}</b><span class="goal">${e.sets} \u00d7 ${range(e)}${reps(e)}</span></div><div class="row between"><span class="dim small">${esc(e.part || e.muscle)}</span>${video(e.id, e.name)}</div></li>`).join('')}</ul>`).join('')}
       <ul class="list">${(d.extras || []).map((x) => `<li><b>${esc(x.name)}</b> ${esc(x.time || '')}</li>`).join('')}${!list.length && !d.extras ? `<li>${esc(d.note)}</li>` : ''}</ul></details>`;
   }).join('')}
-  <h2>Every day</h2>${[['Morning', ROUTINES.morning.items], ['After pressing days', ROUTINES.after.push], ['After pulling days', ROUTINES.after.pull], ['After the bike', ROUTINES.after.legs], ['Before bed', ROUTINES.bed.items]].map(([name, list]) => `<details class="card"><summary><span><span class="dim small">About ${list.reduce((n, x) => n + x.mins, 0)} min</span><h3>${name}</h3></span></summary><ul class="list">${list.map((x) => `<li><div class="row between"><b>${esc(x.name)}</b><span class="goal">${esc(x.dose)}</span></div><div class="row between"><span class="dim small">${x.startWeek ? `From week ${x.startWeek}` : ''}</span>${video(x.id, x.name)}</div></li>`).join('')}</ul></details>`).join('')}
+  <h2>Every day</h2>${[['Morning', ROUTINES.morning.items], ['Warm-up, pressing days', ROUTINES.before.push], ['Warm-up, pulling days', ROUTINES.before.pull], ['Warm-up, hangs and climbing', ROUTINES.before.climb], ['Warm-up, jiu-jitsu', ROUTINES.gi.items], ['After pressing days', ROUTINES.after.push], ['After pulling days', ROUTINES.after.pull], ['After the bike', ROUTINES.after.legs], ['Before bed', ROUTINES.bed.items]].map(([name, list]) => `<details class="card"><summary><span><span class="dim small">About ${list.reduce((n, x) => n + x.mins, 0)} min</span><h3>${name}</h3></span></summary><ul class="list">${list.map((x) => `<li><div class="row between"><b>${esc(x.name)}</b><span class="goal">${esc(x.dose)}</span></div><div class="row between"><span class="dim small">${x.startWeek ? `From week ${x.startWeek}` : ''}</span>${video(x.id, x.name)}</div></li>`).join('')}</ul></details>`).join('')}
   <h2>Why it is built this way</h2>${GUIDE.map((g) => `<details class="card"><summary><h3>${esc(g.title)}</h3></summary>${g.text.map((t) => `<p>${esc(t)}</p>`).join('')}${(g.links || []).map(([n, u]) => `<p class="small"><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)}</a></p>`).join('')}</details>`).join('')}`;
 }
 
@@ -491,7 +493,7 @@ function progressView() {
   const lifts = allExercises().filter((e, i, a) => a.findIndex((x) => x.id === e.id) === i);
   const logged = lifts.filter((e) => history(S, e.id, e.name).length);
   const pick = lifts.find((e) => e.id === chartId) || logged.sort((a, b) => history(S, b.id, b.name).length - history(S, a.id, a.name).length)[0] || lifts[0];
-  const goal = plannedSets();
+  const goal = plannedSets(S, today);
   const week = weeklySets(S, today);
   const max = Math.max(...Object.values(goal), ...Object.values(week));
   return `<h1>Progress</h1>
