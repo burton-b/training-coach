@@ -132,3 +132,9 @@ input[type=range] { padding: 0; border: 0; background: none; min-height: 40px; a
 .yesno button[aria-pressed="true"], .ask .chips button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .ask .chips { flex-wrap: wrap; }
 .ask .chips button { flex: 0 1 auto; }
+.did { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 500; }
+.did .yesno { margin: 0; flex: none; width: 150px; }
+.did .yesno button { min-height: 44px; }
+.did + .why, .did + .two { margin-top: 12px; }
+.extra .did { margin-top: 10px; }
+.ring.no { background: var(--line); color: var(--ink); mask: none; }

@@ -112,7 +112,7 @@ function toast(text) {
 const session = () => S.sessions[date] || {};
 const edit = () => (S.sessions[date] ??= {});
 const planDay = (d = date) => dayPlan(S, d, S.sessions[d]?.day);
-const anySets = (s) => Object.values(s?.ex || {}).some((e) => doneSets(e).length) || Object.values(s?.extras || {}).some((e) => e.done);
+const anySets = (s) => Object.values(s?.ex || {}).some((e) => doneSets(e).length) || [...Object.values(s?.extras || {}), ...Object.values(s?.parts || {})].some((e) => e.done);
 // Yes or no for a day: what he answered, or what the log already shows.
 const trained = (s) => (s?.finishedAt || anySets(s) ? 'yes' : s?.trained);
 const didIt = (s) => !!s?.finishedAt || s?.trained === 'yes';
@@ -135,7 +135,7 @@ function plan(ex) {
   const sore = blockedBy(ex, painBlock(session()));
   const off = !entry?.force && !doneSets(entry).length && (sore ? `Your ${{ grip: 'fingers', elbow: 'elbows', shoulder: 'shoulders' }[sore]} hurt today, so leave this out.` : t.sets === 0 ? t.note : '');
   const sets = entry?.force && !t.sets ? ex.sets : t.sets;
-  const count = entry?.skip || off ? 0 : Math.max(sets, entry?.sets?.length || 0);
+  const count = entry?.skip || off ? 0 : partOf(blockOf(ex.id)).did === 'no' ? doneSets(entry).length : Math.max(sets, entry?.sets?.length || 0);
   return { entry, name, t, off, sets, count, done: doneSets(entry).length };
 }
 
@@ -162,12 +162,18 @@ function startBy(day, mins) {
 /* ---------- Open and closed panels ---------- */
 let open = new Set();
 let openFor = '';
+// His answer to "Did you do this?" for one section: { did, done, why, reason }.
+const partOf = (b) => session().parts?.[b?.name] || {};
 const left = (ex) => { const p = plan(ex); return p.count - p.done; };
 // The next exercise with sets to do, looking forward from `after` and then back to the top.
+// Sections he already said yes to are passed over, unless he is logging sets in one.
 function nextUp(after) {
   const list = items();
   const i = list.findIndex((e) => e.id === after) + 1;
-  return [...list.slice(i), ...list.slice(0, i)].find((e) => left(e) > 0);
+  return [...list.slice(i), ...list.slice(0, i)].find((e) => {
+    const b = blockOf(e.id);
+    return left(e) > 0 && (partOf(b).did !== 'yes' || (after && blockOf(after)?.name === b.name));
+  });
 }
 const blockOf = (id) => blocks().find((b) => b.items.some((e) => e.id === id));
 function show(id) {
@@ -184,6 +190,7 @@ function resetOpen() {
 }
 const panel = (key) => `data-key="${esc(key)}" ${open.has(key) ? 'open' : ''}`;
 const ring = (done, total) => `<span class="ring ${total && done >= total ? 'full' : ''}" style="--p:${total ? Math.min(100, (done / total) * 100) : 0}" aria-hidden="true">${total && done >= total ? '&#10003;' : ''}</span>`;
+const NO = '<span class="ring no" aria-hidden="true">&ndash;</span>';
 function reveal(id) {
   view.querySelector(`#ex-${CSS.escape(id)}`)?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
@@ -233,19 +240,30 @@ function readiness() {
 }
 
 const REASONS = ['Travelling', 'No gym', 'Busy', 'Tired', 'Sick', 'Sore or hurt', 'Other'];
+const whyText = (o) => [o.why, o.reason, o.instead && `Did instead: ${o.instead}`].filter(Boolean).join('. ');
+// `at` is where the answer lives in the session: '' for the whole day, 'parts.Lifting', 'extras.gi'.
+function reasonBox(at, o) {
+  return `<div class="field">What got in the way?<div class="chips" role="group">${REASONS.map((r) => `<button data-act="why" data-p="${esc(at)}" data-v="${r}" aria-pressed="${o.why === r}">${r}</button>`).join('')}</div></div>
+    ${o.why === 'Sore or hurt' ? '<p class="small">Rate the pain in Check in too, so the next session goes easy on it.</p>' : ''}
+    <div class="field"><label>Reason<textarea data-in="${esc(at ? `${at}.reason` : 'reason')}" rows="2" placeholder="What happened, and when you can do it next">${esc(o.reason)}</textarea></label></div>
+    <div class="field"><label>Did you do anything else instead?<textarea data-in="${esc(at ? `${at}.instead` : 'instead')}" rows="2" placeholder="Walk, home workout, sport. Say how long and how hard">${esc(o.instead)}</textarea></label></div>
+    <div class="field"><button class="btn main" data-act="missed" data-p="${esc(at)}">Save</button></div>`;
+}
 function askTrained(day) {
   const s = session();
   if (date > today || (!day.blocks?.length && !day.extras?.length && !s.trained)) return '';
-  if (s.finishedAt || anySets(s)) return '';
   const when = date === today ? 'today' : `on ${nice(date, { weekday: 'long' })}`;
-  if (s.trained === 'yes') return `<section class="card ask"><div class="row between"><p>You trained ${when}. Log your sets below, then press Finish.</p><button class="link" data-act="retrain">Change</button></div></section>`;
-  if (s.trained === 'no' && s.missedAt) return `<section class="card ask"><div class="row between"><h3>No training ${when}</h3><button class="link" data-act="retrain">Change</button></div><p>${esc([s.why, s.reason].filter(Boolean).join('. ') || 'No reason given.')}</p></section>`;
+  const logged = s.finishedAt || anySets(s);
+  if (logged || s.trained === 'yes') return `<section class="card ask"><div class="row between"><p>You trained ${when}.${s.finishedAt ? '' : ' Log your sets, then press Finish.'}</p>${logged ? '' : '<button class="link" data-act="retrain">Change</button>'}</div></section>`;
+  if (s.trained === 'no' && s.missedAt) return `<section class="card ask"><div class="row between"><h3>No training ${when}</h3><button class="link" data-act="retrain">Change</button></div><p>${esc(whyText(s) || 'No reason given.')}</p></section>`;
   return `<section class="card ask"><h3>Did you train ${when}?</h3>
     <div class="yesno"><button data-act="trained" data-v="yes" aria-pressed="false">Yes</button><button data-act="trained" data-v="no" aria-pressed="${s.trained === 'no'}">No</button></div>
-    ${s.trained === 'no' ? `<div class="field">What got in the way?<div class="chips" role="group">${REASONS.map((r) => `<button data-act="why" data-v="${r}" aria-pressed="${s.why === r}">${r}</button>`).join('')}</div></div>
-    ${s.why === 'Sore or hurt' ? '<p class="small">Rate the pain in Check in below too, so the next session goes easy on it.</p>' : ''}
-    <div class="field"><label>Reason<textarea data-in="reason" rows="3" placeholder="What happened, and when you can train next">${esc(s.reason)}</textarea></label></div>
-    <div class="field"><button class="btn main" data-act="missed">Save reason</button></div>` : ''}</section>`;
+    ${s.trained === 'no' ? reasonBox('', s) : ''}</section>`;
+}
+// The same question for one section, or for one class or ride.
+function askDid(at, o, label = 'Did you do this?') {
+  if (date > today) return '';
+  return `<div class="did" role="group" aria-label="${esc(label)}"><span>${label}</span><span class="yesno">${['yes', 'no'].map((v) => `<button data-act="did" data-p="${esc(at)}" data-v="${v}" aria-pressed="${o.did === v}">${v === 'yes' ? 'Yes' : 'No'}</button>`).join('')}</span></div>${o.did === 'no' ? `<div class="ask">${reasonBox(at, o)}</div>` : ''}`;
 }
 
 function setRows(ex, p) {
@@ -299,23 +317,27 @@ function section(b) {
   const done = ps.reduce((n, [, p]) => n + p.done, 0);
   const secs = ps.reduce((n, [ex, p]) => n + seconds(ex, Math.max(0, p.count - p.done)), 0);
   const count = b.items.length > 1 ? `${b.items.length} exercises, ` : '';
-  const meta = !total ? 'Nothing to do here today' : done >= total ? `Done, ${done} sets` : `${count}${done ? `${done}/${total}` : total} sets, ${minutes(secs)} min${done ? ' left' : ''}`;
-  return `<details class="sec" ${panel(`b:${b.name}`)}><summary>${ring(done, total)}<span class="name"><h2>${esc(b.name)}</h2><span class="meta">${meta}</span></span></summary>
-    ${b.note ? `<p class="why body">${esc(b.note)}</p>` : ''}${b.items.map(exercise).join('')}</details>`;
+  const part = partOf(b);
+  const no = part.did === 'no';
+  const yes = part.did === 'yes';
+  const meta = no ? `Not done${whyText(part) ? `: ${esc(whyText(part))}` : ''}` : yes && done < total ? `Did it, ${done}/${total} sets logged` : !total ? 'Nothing to do here today' : done >= total ? `Done, ${done} sets` : `${count}${done ? `${done}/${total}` : total} sets, ${minutes(secs)} min${done ? ' left' : ''}`;
+  return `<details class="sec" ${panel(`b:${b.name}`)}><summary>${no ? NO : yes ? ring(1, 1) : ring(done, total)}<span class="name"><h2>${esc(b.name)}</h2><span class="meta">${meta}</span></span></summary>
+    <div class="body">${askDid(`parts.${b.name}`, part)}${b.note && !no ? `<p class="why">${esc(b.note)}</p>` : ''}</div>${no ? '' : b.items.map(exercise).join('')}</details>`;
 }
 
 function extra(x) {
   const e = session().extras?.[x.id] || {};
   const week = planWeek(S.settings.startDate, date);
-  return `<div class="body extra"><div class="row between"><div><h3>${esc(x.name)}</h3><p class="why">${esc([x.time && x.time[0].toUpperCase() + x.time.slice(1), x.guide && x.guide(week.n)].filter(Boolean).join('. '))}</p></div>
-    <button class="tick" data-act="extra" data-id="${x.id}" aria-pressed="${!!e.done}" aria-label="${esc(x.name)} done">&#10003;</button></div>
+  return `<div class="body extra"><div class="row between"><div><h3>${esc(x.name)}</h3><p class="why">${esc([x.time && x.time[0].toUpperCase() + x.time.slice(1), x.guide && x.guide(week.n)].filter(Boolean).join('. '))}</p></div></div>${askDid(`extras.${x.id}`, e, `Did you do ${x.id === 'climb' ? 'your climbing' : x.id === 'bike' ? 'the bike' : 'this class'}?`)}
     ${e.done ? `<div class="two field">${x.fields.map(([k, label]) => `<label>${label}<input type="number" inputmode="decimal" data-in="extras.${x.id}.${k}" value="${esc(e[k])}"></label>`).join('')}</div>` : ''}</div>`;
 }
 
 function extrasSection(day) {
   if (!day.extras?.length) return '';
-  const done = day.extras.filter((x) => session().extras?.[x.id]?.done).length;
-  return `<details class="sec" ${panel('extras')}><summary>${ring(done, day.extras.length)}<span class="name"><h2>${day.blocks?.length ? 'After lifting' : 'Do today'}</h2><span class="meta">${esc(day.extras.map((x) => x.name).join(', '))}</span></span></summary>${day.extras.map(extra).join('')}</details>`;
+  const all = day.extras.map((x) => session().extras?.[x.id] || {});
+  const done = all.filter((e) => e.done).length;
+  const no = all.every((e) => e.did === 'no');
+  return `<details class="sec" ${panel('extras')}><summary>${no ? NO : ring(done, day.extras.length)}<span class="name"><h2>${day.blocks?.length ? 'After lifting' : 'Do today'}</h2><span class="meta">${no ? `Not done${whyText(all[0]) ? `: ${esc(whyText(all[0]))}` : ''}` : esc(day.extras.map((x) => x.name).join(', '))}</span></span></summary>${day.extras.map(extra).join('')}</details>`;
 }
 
 function coachCard(c, heading) {
@@ -436,7 +458,7 @@ function progressView() {
     <div class="stats"><div><b>${done.filter((d) => d >= from).length}</b>sessions this week</div><div><b>${done.length}</b>sessions in total</div><div><b>${Object.values(week).reduce((a, b) => a + b, 0)}</b>sets this week</div></div>
     <h2>One lift over time</h2><section class="card"><label>Exercise<select data-act-change="chart">${lifts.map((e) => `<option value="${e.id}" ${e === pick ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</select></label><div class="field">${chart(pick)}</div></section>
     <h2>Sets this week</h2><section class="card"><p class="small dim">Done out of planned, counting each lift once for its main muscle.</p>${Object.entries(goal).map(([m, g]) => `<div class="muscle"><span>${esc(m)}</span><div class="track"><i style="width:${((week[m] || 0) / max) * 100}%"></i></div><span>${week[m] || 0}/${g}</span></div>`).join('')}</section>
-    <h2>Past sessions</h2>${dates.length ? dates.slice(0, 60).map((d) => { const s = S.sessions[d]; const n = Object.values(s.ex || {}).reduce((k, e) => k + doneSets(e).length, 0); return `<button class="log" data-act="date" data-v="${d}"><b>${esc(planDay(d).name)}</b><br><span class="dim small">${nice(d)}${n ? `, ${n} sets` : ''}${s.minutes ? `, ${s.minutes} min` : ''}${s.effort ? `, effort ${s.effort}/10` : ''}</span>${trained(s) === 'no' ? `<br><span class="small">Missed${s.why || s.reason ? `: ${esc([s.why, s.reason].filter(Boolean).join('. ').slice(0, 120))}` : ''}</span>` : ''}${s.feel ? `<br><span class="small">${esc(s.feel.slice(0, 120))}</span>` : ''}</button>`; }).join('') : '<p class="dim">Finish a session and it shows up here.</p>'}`;
+    <h2>Past sessions</h2>${dates.length ? dates.slice(0, 60).map((d) => { const s = S.sessions[d]; const n = Object.values(s.ex || {}).reduce((k, e) => k + doneSets(e).length, 0); return `<button class="log" data-act="date" data-v="${d}"><b>${esc(planDay(d).name)}</b><br><span class="dim small">${nice(d)}${n ? `, ${n} sets` : ''}${s.minutes ? `, ${s.minutes} min` : ''}${s.effort ? `, effort ${s.effort}/10` : ''}</span>${trained(s) === 'no' ? `<br><span class="small">Missed${whyText(s) ? `: ${esc(whyText(s).slice(0, 160))}` : ''}</span>` : ''}${s.feel ? `<br><span class="small">${esc(s.feel.slice(0, 120))}</span>` : ''}</button>`; }).join('') : '<p class="dim">Finish a session and it shows up here.</p>'}`;
 }
 
 function coachView() {
@@ -517,6 +539,13 @@ const setPath = (path, value) => {
   changed();
 };
 
+// The object an answer lives in, made if it is not there yet.
+function slot(path) {
+  let o = edit();
+  for (const k of path ? path.split('.') : []) o = o[k] ??= {};
+  return o;
+}
+
 const act = {
   tab: ({ v }) => { tab = v; if (v === 'today') date = today; pickingDay = false; render(); scrollTo(0, 0); },
   date: ({ v }) => { date = v; tab = 'today'; pickingDay = false; render(); scrollTo(0, 0); },
@@ -556,11 +585,25 @@ const act = {
   trained: ({ v }) => {
     const s = edit();
     s.trained = v;
-    if (v === 'yes') { delete s.why; delete s.reason; }
+    if (v === 'yes') { delete s.why; delete s.reason; delete s.instead; }
     changed(); refresh();
   },
-  why: ({ v }) => { const s = edit(); if (s.why === v) delete s.why; else s.why = v; if (s.why === 'Sore or hurt') open.add('checkin'); changed(); refresh(); },
-  missed: () => { edit().missedAt = Date.now(); changed(); push(); refresh(); scrollTo(0, 0); toast('Saved. Claude will see it at your next review.'); },
+  did: ({ p, v }) => {
+    const o = slot(p);
+    if (o.did === v) delete o.did; else o.did = v;
+    o.done = o.did === 'yes';
+    if (o.did !== 'no') { delete o.why; delete o.reason; delete o.instead; }
+    changed(); refresh();
+  },
+  why: ({ p, v }) => { const o = slot(p); if (o.why === v) delete o.why; else o.why = v; if (o.why === 'Sore or hurt') open.add('checkin'); changed(); refresh(); },
+  missed: ({ p }) => {
+    if (!p) edit().missedAt = Date.now();
+    else if (p.startsWith('parts.')) open.delete(`b:${p.slice(6)}`);
+    else open.delete('extras');
+    changed(); push(); refresh();
+    if (!p) scrollTo(0, 0);
+    toast('Saved. Claude will see it at your next review.');
+  },
   retrain: () => { const s = edit(); delete s.trained; delete s.missedAt; changed(); refresh(); },
   next: () => { const ex = nextUp(); show(ex.id); refresh(); reveal(ex.id); },
   how: ({ id }) => { const k = `h:${id}`; if (!open.delete(k)) open.add(k); refresh(); },
@@ -580,7 +623,6 @@ const act = {
   },
   force: ({ id }) => { editEntry(id).force = true; changed(); refresh(); },
   note: ({ id }) => { editEntry(id).note ??= ''; refresh(); view.querySelector(`[data-note="${id}"]`)?.focus(); },
-  extra: ({ id }) => { const s = edit(); s.extras ??= {}; const e = (s.extras[id] ??= {}); e.done = !e.done; changed(); refresh(); },
   custom: () => {
     const name = prompt('Exercise name')?.trim().slice(0, 60);
     if (!name) return;

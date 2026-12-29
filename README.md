@@ -8,6 +8,7 @@ No framework and no build step: plain JavaScript in `public/`, three small Verce
 
 - **Today:** the session as a checklist, with last time's numbers, a target for every set, a time estimate and a start-by time.
 - **One-tap logging:** tick a set and it fills in the target and starts the rest timer. Works offline and syncs later.
+- **Did you do it?** A yes or no for the whole day and for each section. A no asks what got in the way and what was done instead, for the next review.
 - **Check-in:** sleep, energy, soreness and joint pain. Pain of 3/10 or more pulls every lift that loads that joint.
 - **Coach:** after each session built-in rules set the next weights. Claude can then read the log and save a full review, changing weights, reps or sets. Its numbers are clamped in code to a safe range. There is no paid AI call anywhere in the app.
 - **Progress:** estimated one-rep max per lift, and sets done against sets planned for each muscle.
