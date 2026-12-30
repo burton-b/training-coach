@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Phone-first training log that Claude reviews to set the next session",
   "engines": { "node": "24.x" },
-  "scripts": { "dev": "node scripts/dev.js", "test": "node --test scripts/" },
+  "scripts": { "dev": "node scripts/dev.js", "test": "node --test \"scripts/*.test.js\"" },
   "dependencies": {
     "@vercel/blob": "^3.0.1"
   }

@@ -61,7 +61,7 @@ async function push() {
   if (!dirty.size && !settingsDirty) return true;
   const dates = [...dirty];
   const sentSettings = settingsDirty;
-  const payload = { sessions: Object.fromEntries(dates.map((d) => [d, S.sessions[d] ?? null])), ...(sentSettings && { settings: S.settings }) };
+  const payload = { from: 'app', sessions: Object.fromEntries(dates.map((d) => [d, S.sessions[d] ?? null])), ...(sentSettings && { settings: S.settings }) };
   const sent = JSON.stringify(payload.sessions);
   pushing = api('state', 'PUT', payload).then(() => {
     // Keep a date marked if it changed while the request was out.

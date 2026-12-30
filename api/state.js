@@ -10,13 +10,22 @@ export async function GET(request) {
   return json((await load('state')) || EMPTY);
 }
 
-// Body: { sessions: { "2027-01-04": {...} | null }, settings: {...} }. Only the dates sent are changed.
+// A day that holds more than the choice of workout has something logged in it.
+const logged = (session) => Object.keys(session || {}).some((k) => k !== 'day');
+
+// The logged days a save would replace. Only the app may do that: it sends the whole day on every edit.
+export const protectedDays = (state, input) => (input.from === 'app' ? [] : Object.keys(input.sessions || {}).filter((d) => logged(state?.sessions?.[d])));
+
+// Body: { from: 'app', sessions: { "2027-01-04": {...} | null }, settings: {...} }. Only the dates sent are changed.
 export async function PUT(request) {
   const denied = await guard(request);
   if (denied) return denied;
   const input = await body(request);
   if (!input) return json({ error: 'Bad request' }, 400);
+  let blocked = [];
   await update('state', (current) => {
+    blocked = protectedDays(current, input);
+    if (blocked.length) return undefined;
     const state = current || structuredClone(EMPTY);
     for (const [date, session] of Object.entries(input.sessions || {})) {
       if (!DATE.test(date)) continue;
@@ -39,5 +48,6 @@ export async function PUT(request) {
     }
     return state;
   });
+  if (blocked.length) return json({ error: `Nothing was saved. These days already have a log: ${blocked.join(', ')}` }, 409);
   return json({ ok: true });
 }

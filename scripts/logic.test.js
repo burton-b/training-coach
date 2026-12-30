@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { protectedDays } from '../api/state.js';
 import { cleanReview } from '../lib/coach.js';
 import { strong } from '../lib/store.js';
 import { PLAN, ROUTINES, VIDEOS } from '../public/plan.js';
@@ -133,4 +134,17 @@ test('plan data is complete and shared ids agree', () => {
     console.log(k, PLAN[k].name, Math.round(t), 'min');
     assert.ok(t < 130, k);
   }
+});
+
+test('only the app can replace a day that has a log', () => {
+  const state = { sessions: { '2027-01-11': { day: 'mon', ex: { a: { sets: [{ w: 50, r: 8, done: true }] } } }, '2027-01-12': { day: 'tue' }, '2027-01-13': { trained: 'no' } } };
+  const save = (date, extra) => protectedDays(state, { sessions: { [date]: { day: 'wed' } }, ...extra });
+  assert.deepEqual(save('2027-01-11'), ['2027-01-11']);
+  assert.deepEqual(save('2027-01-13'), ['2027-01-13']);
+  assert.deepEqual(protectedDays(state, { sessions: { '2027-01-11': null } }), ['2027-01-11']);
+  assert.deepEqual(save('2027-01-12'), []);
+  assert.deepEqual(save('2027-01-20'), []);
+  assert.deepEqual(save('2027-01-11', { from: 'app' }), []);
+  assert.deepEqual(protectedDays(state, { settings: { unit: 'kg' } }), []);
+  assert.deepEqual(protectedDays(null, { sessions: { '2027-01-11': {} } }), []);
 });
